@@ -45,6 +45,9 @@ MockSettingsService _createSettingsService({
 }) {
   final s = MockSettingsService();
   when(s.timeBasedWallpaperEnabled).thenReturn(timeBasedWallpaperEnabled);
+  when(s.openverseSlideshowEnabled).thenReturn(false);
+  when(s.openverseIntervalMinutes).thenReturn(10);
+  when(s.openverseQuery).thenReturn('nature landscape');
   when(s.unsplashSlideshowEnabled).thenReturn(unsplashSlideshowEnabled);
   when(s.unsplashIntervalMinutes).thenReturn(unsplashIntervalMinutes);
   when(s.redditWallpaperEnabled).thenReturn(redditWallpaperEnabled);

@@ -686,6 +686,30 @@ abstract class AppLocalizations {
   /// **'Time based wallpaper'**
   String get timeBasedWallpaper;
 
+  /// No description provided for @openverseSlideshow.
+  ///
+  /// In en, this message translates to:
+  /// **'Openverse slideshow'**
+  String get openverseSlideshow;
+
+  /// No description provided for @openverseEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable'**
+  String get openverseEnable;
+
+  /// No description provided for @openverseQuery.
+  ///
+  /// In en, this message translates to:
+  /// **'Search query'**
+  String get openverseQuery;
+
+  /// No description provided for @openverseQueryHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Search terms for Openverse images, e.g. \'mountain lake\''**
+  String get openverseQueryHelp;
+
   /// No description provided for @unsplashSlideshow.
   ///
   /// In en, this message translates to:

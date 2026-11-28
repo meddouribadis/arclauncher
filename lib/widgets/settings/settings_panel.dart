@@ -23,6 +23,7 @@ import 'package:arclauncher/widgets/settings/gradient_panel_page.dart';
 import 'package:arclauncher/widgets/settings/reddit_subreddits_panel_page.dart';
 import 'package:arclauncher/widgets/settings/reddit_wallpaper_panel_page.dart';
 import 'package:arclauncher/widgets/settings/unsplash_slideshow_panel_page.dart';
+import 'package:arclauncher/widgets/settings/openverse_slideshow_panel_page.dart';
 import 'package:arclauncher/widgets/settings/launcher_section_panel_page.dart';
 import 'package:arclauncher/widgets/settings/settings_panel_page.dart';
 import 'package:arclauncher/widgets/settings/status_bar_panel_page.dart';
@@ -99,6 +100,8 @@ class _SettingsPanelState extends State<SettingsPanel> {
                       return _FastPageRoute(builder: (_) => SlideshowSourcesPanelPage());
                     case UnsplashSlideshowPanelPage.routeName:
                       return _FastPageRoute(builder: (_) => UnsplashSlideshowPanelPage());
+                    case OpenverseSlideshowPanelPage.routeName:
+                      return _FastPageRoute(builder: (_) => const OpenverseSlideshowPanelPage());
                     case RedditWallpaperPanelPage.routeName:
                       return _FastPageRoute(builder: (_) => const RedditWallpaperPanelPage());
                     case RedditSubredditsPanelPage.routeName:

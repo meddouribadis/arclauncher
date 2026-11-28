@@ -1954,6 +1954,33 @@ class MockSettingsService extends _i1.Mock implements _i18.SettingsService {
       ) as int);
 
   @override
+  bool get openverseSlideshowEnabled => (super.noSuchMethod(
+        Invocation.getter(#openverseSlideshowEnabled),
+        returnValue: false,
+        returnValueForMissingStub: false,
+      ) as bool);
+
+  @override
+  int get openverseIntervalMinutes => (super.noSuchMethod(
+        Invocation.getter(#openverseIntervalMinutes),
+        returnValue: 0,
+        returnValueForMissingStub: 0,
+      ) as int);
+
+  @override
+  String get openverseQuery => (super.noSuchMethod(
+        Invocation.getter(#openverseQuery),
+        returnValue: _i19.dummyValue<String>(
+          this,
+          Invocation.getter(#openverseQuery),
+        ),
+        returnValueForMissingStub: _i19.dummyValue<String>(
+          this,
+          Invocation.getter(#openverseQuery),
+        ),
+      ) as String);
+
+  @override
   List<String> get unsplashDaySources => (super.noSuchMethod(
         Invocation.getter(#unsplashDaySources),
         returnValue: <String>[],
@@ -2386,6 +2413,38 @@ class MockSettingsService extends _i1.Mock implements _i18.SettingsService {
         Invocation.method(
           #setUnsplashIntervalMinutes,
           [minutes],
+        ),
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
+
+  @override
+  _i9.Future<void> setOpenverseSlideshowEnabled(bool? value) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #setOpenverseSlideshowEnabled,
+          [value],
+        ),
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
+
+  @override
+  _i9.Future<void> setOpenverseIntervalMinutes(int? minutes) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #setOpenverseIntervalMinutes,
+          [minutes],
+        ),
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
+
+  @override
+  _i9.Future<void> setOpenverseQuery(String? query) => (super.noSuchMethod(
+        Invocation.method(
+          #setOpenverseQuery,
+          [query],
         ),
         returnValue: _i9.Future<void>.value(),
         returnValueForMissingStub: _i9.Future<void>.value(),

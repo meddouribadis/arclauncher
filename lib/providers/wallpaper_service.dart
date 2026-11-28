@@ -26,6 +26,7 @@ import 'package:arclauncher/gradients.dart';
 import 'package:arclauncher/providers/reddit_slideshow.dart';
 import 'package:arclauncher/providers/settings_service.dart';
 import 'package:arclauncher/providers/unsplash_slideshow.dart';
+import 'package:arclauncher/providers/openverse_slideshow.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -47,6 +48,14 @@ class WallpaperService extends ChangeNotifier {
   Timer? _slideshowTimer;
   final Random _random = Random();
   File? _slideshowFile;
+
+  late OpenverseSlideshow _openverseSlideshow;
+  Timer? _openverseTimer;
+  File? _openverseFile;
+  (bool, int, String) _lastOpenverseConfig = (false, 0, '');
+  (bool, int, String) get _openverseConfig =>
+      (_settingsService.openverseSlideshowEnabled, _settingsService.openverseIntervalMinutes,
+          _settingsService.openverseQuery);
 
   late RedditSlideshow _redditSlideshow;
   Timer? _redditTimer;
@@ -119,7 +128,13 @@ class WallpaperService extends ChangeNotifier {
     }
     if (_initialized && _slideshowConfig != _lastSlideshowConfig) {
       _lastSlideshowConfig = _slideshowConfig;
+    _lastOpenverseConfig = _openverseConfig;
       _updateSlideshowState();
+      _updateWallpaper(force: true);
+    }
+    if (_initialized && _openverseConfig != _lastOpenverseConfig) {
+      _lastOpenverseConfig = _openverseConfig;
+      _updateOpenverseState();
       _updateWallpaper(force: true);
     }
     if (_initialized && _redditConfig != _lastRedditConfig) {
@@ -141,6 +156,8 @@ class WallpaperService extends ChangeNotifier {
     _settingsService.removeListener(_onSettingsChanged);
     _timer?.cancel();
     _slideshowTimer?.cancel();
+    _openverseTimer?.cancel();
+    _openverseTimer?.cancel();
     _redditTimer?.cancel();
     _redditDebounce?.cancel();
     super.dispose();
@@ -156,16 +173,20 @@ class WallpaperService extends ChangeNotifier {
     _wallpaperNightVideoFile = File("${directory.path}/wallpaper_night_video");
     _slideshow = UnsplashSlideshow(Directory("${directory.path}/slideshow"));
     _slideshowFile = newestCachedImage(_slideshow.cacheDir);
+    _openverseSlideshow = OpenverseSlideshow(Directory("${directory.path}/openverse_slideshow"));
+    _openverseFile = newestCachedImage(_openverseSlideshow.cacheDir);
     _redditSlideshow = RedditSlideshow(Directory("${directory.path}/reddit_slideshow"));
     _redditFile = newestCachedImage(_redditSlideshow.cacheDir);
     _initialized = true;
 
     _lastTimeBasedEnabled = _settingsService.timeBasedWallpaperEnabled;
     _lastSlideshowConfig = _slideshowConfig;
+    _lastOpenverseConfig = _openverseConfig;
     _lastRedditConfig = _redditConfig;
     _updateWallpaper();
     _updateTimerState();
     _updateSlideshowState();
+    _updateOpenverseState();
     _updateRedditState();
   }
 
@@ -195,6 +216,30 @@ class WallpaperService extends ChangeNotifier {
     if (result == null || !_settingsService.unsplashSlideshowEnabled) return;
     final (file, author) = result;
     _slideshowFile = file;
+    await _settingsService.setUnsplashAuthor(author);
+    _updateWallpaper(force: true);
+  }
+
+  void _updateOpenverseState() {
+    _openverseTimer?.cancel();
+    _openverseTimer = null;
+    if (!_settingsService.openverseSlideshowEnabled) return;
+    final interval = Duration(minutes: _settingsService.openverseIntervalMinutes);
+    _openverseTimer = Timer.periodic(interval, (_) => _advanceOpenverse());
+    final file = _openverseFile;
+    // Reuse the cached image after a reboot unless it is already due for a change.
+    if (file == null ||
+        !file.existsSync() ||
+        DateTime.now().difference(file.lastModifiedSync()) >= interval) {
+      _advanceOpenverse();
+    }
+  }
+
+  Future<void> _advanceOpenverse() async {
+    final result = await _openverseSlideshow.next(_settingsService.openverseQuery);
+    if (result == null || !_settingsService.openverseSlideshowEnabled) return;
+    final (file, author) = result;
+    _openverseFile = file;
     await _settingsService.setUnsplashAuthor(author);
     _updateWallpaper(force: true);
   }
@@ -240,6 +285,7 @@ class WallpaperService extends ChangeNotifier {
     if (!isInitialized) return null;
     if (_settingsService.redditWallpaperEnabled) return null;
     if (_settingsService.unsplashSlideshowEnabled) return null;
+    if (_settingsService.openverseSlideshowEnabled) return null;
 
     final now = DateTime.now();
     final isDay = now.hour >= 6 && now.hour < 18;
@@ -274,10 +320,13 @@ class WallpaperService extends ChangeNotifier {
 
     final slideshowFile = _slideshowFile;
     final redditFile = _redditFile;
+    final openverseFile = _openverseFile;
     if (_settingsService.redditWallpaperEnabled && redditFile != null && redditFile.existsSync()) {
       newWallpaper = FileImage(redditFile);
     } else if (_settingsService.unsplashSlideshowEnabled && slideshowFile != null && slideshowFile.existsSync()) {
       newWallpaper = FileImage(slideshowFile);
+    } else if (_settingsService.openverseSlideshowEnabled && openverseFile != null && openverseFile.existsSync()) {
+      newWallpaper = FileImage(openverseFile);
     } else if (videoFile != null) {
       newWallpaper = null;
     } else if (enabled) {
