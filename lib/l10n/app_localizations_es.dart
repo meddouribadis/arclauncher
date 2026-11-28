@@ -72,6 +72,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get hideStatusBarInGrid => 'Ocultar barra de estado en la cuadrícula';
 
   @override
+  String get wallpaperProviderSettings => 'Ajustes del proveedor';
+
+  @override
   String get wallpaperPluginsNone => 'Ninguno';
 
   @override

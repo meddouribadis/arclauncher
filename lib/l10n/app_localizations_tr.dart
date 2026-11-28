@@ -72,6 +72,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get hideStatusBarInGrid => 'Durum çubuğunu ızgarada gizle';
 
   @override
+  String get wallpaperProviderSettings => 'Sağlayıcı ayarları';
+
+  @override
   String get wallpaperPluginsNone => 'Yok';
 
   @override

@@ -72,6 +72,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hideStatusBarInGrid => 'Hide status bar in grid';
 
   @override
+  String get wallpaperProviderSettings => 'Provider settings';
+
+  @override
   String get wallpaperPluginsNone => 'None';
 
   @override

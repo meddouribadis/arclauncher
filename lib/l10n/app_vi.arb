@@ -21,6 +21,7 @@
   "applications": "Ứng dụng",
   "autoHideAppBar": "Tự động ẩn thanh trạng thái",
   "hideStatusBarInGrid": "Ẩn thanh trạng thái khi xem lưới ứng dụng",
+  "wallpaperProviderSettings": "Cài đặt nhà cung cấp",
   "wallpaperPluginsNone": "Không",
   "wallpaperPlugins": "Plugin hình nền",
   "noWallpaperPlugins": "Không có plugin hình nền nào được cài đặt",

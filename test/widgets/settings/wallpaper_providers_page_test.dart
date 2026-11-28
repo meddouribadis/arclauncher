@@ -78,4 +78,44 @@ void main() {
 
     expect(settingsService.wallpaperProviderUuid, isNull);
   });
+
+  testWidgets("shows the provider settings entry only with a selection and opens it", (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    const channel = MethodChannel('me.efesser.flauncher/method');
+    final opened = <String?>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'getWallpaperProviders') {
+        return [
+          {
+            'packageName': 'com.neilturner.aerialviews',
+            'name': 'Aerial Views',
+            'uuid': 'aerial-views-uuid',
+            'apiVersion': 1,
+            'settingsActivity': '.SettingsActivity',
+          },
+        ];
+      }
+      if (call.method == 'openWallpaperProviderSettings') {
+        opened.add(call.arguments as String?);
+        return true;
+      }
+      return null;
+    });
+
+    final settingsService = SettingsService(await SharedPreferences.getInstance());
+    await pumpPage(tester, settingsService);
+
+    expect(find.text("Provider settings"), findsNothing);
+
+    await tester.tap(find.text("Aerial Views"));
+    await tester.pumpAndSettle();
+
+    expect(find.text("Provider settings"), findsOneWidget);
+
+    await tester.tap(find.text("Provider settings"));
+    await tester.pumpAndSettle();
+
+    expect(opened, ["aerial-views-uuid"]);
+  });
 }

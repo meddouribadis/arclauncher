@@ -44,6 +44,7 @@ class _WallpaperProvidersPageState extends State<WallpaperProvidersPage> {
 
     return Consumer<SettingsService>(
       builder: (context, service, _) {
+        final selectedUuid = service.wallpaperProviderUuid;
         return Column(
           children: [
             SettingsPageHeader(title: localizations.wallpaperPlugins),
@@ -68,6 +69,15 @@ class _WallpaperProvidersPageState extends State<WallpaperProvidersPage> {
                               style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.white54),
                               textAlign: TextAlign.center,
                             ),
+                          ),
+                        if (selectedUuid != null)
+                          FocusableSettingsTile(
+                            leading: const Icon(Icons.settings),
+                            title: Text(
+                              localizations.wallpaperProviderSettings,
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                            onPressed: () => FLauncherChannel().openWallpaperProviderSettings(selectedUuid),
                           ),
                       ],
                     ),

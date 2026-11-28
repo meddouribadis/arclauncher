@@ -72,6 +72,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hideStatusBarInGrid => '在网格中隐藏状态栏';
 
   @override
+  String get wallpaperProviderSettings => '提供者设置';
+
+  @override
   String get wallpaperPluginsNone => '无';
 
   @override

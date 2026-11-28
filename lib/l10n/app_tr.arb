@@ -20,6 +20,7 @@
     "applications": "Uygulamalar",
     "autoHideAppBar": "Durum çubuğunu otomatik gizle",
     "hideStatusBarInGrid": "Durum çubuğunu ızgarada gizle",
+    "wallpaperProviderSettings": "Sağlayıcı ayarları",
     "wallpaperPluginsNone": "Yok",
     "wallpaperPlugins": "Duvar kağıdı eklentileri",
     "noWallpaperPlugins": "Yüklü duvar kağıdı eklentisi yok",

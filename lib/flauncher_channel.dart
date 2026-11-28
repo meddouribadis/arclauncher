@@ -150,6 +150,11 @@ class FLauncherChannel {
     return providers?.map((e) => e.cast<String, dynamic>()).toList() ?? [];
   }
 
+  /// Opens the settings screen of the provider plugin with this uuid, when it
+  /// declares a settingsActivity.
+  Future<bool> openWallpaperProviderSettings(String uuid) async =>
+      await _methodChannel.invokeMethod<bool>("openWallpaperProviderSettings", uuid) ?? false;
+
   /// Fetches one random image wallpaper from the selected provider plugin and
   /// returns its bytes, or empty bytes when the provider is missing or has no
   /// image wallpaper to offer.

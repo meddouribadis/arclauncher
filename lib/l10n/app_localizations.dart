@@ -230,6 +230,12 @@ abstract class AppLocalizations {
   /// **'Hide status bar in grid'**
   String get hideStatusBarInGrid;
 
+  /// No description provided for @wallpaperProviderSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider settings'**
+  String get wallpaperProviderSettings;
+
   /// No description provided for @wallpaperPluginsNone.
   ///
   /// In en, this message translates to:

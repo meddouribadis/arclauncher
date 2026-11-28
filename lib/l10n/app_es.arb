@@ -20,6 +20,7 @@
     "applications": "Aplicaciones",
     "autoHideAppBar": "Ocultar barra de estado automáticamente",
     "hideStatusBarInGrid": "Ocultar barra de estado en la cuadrícula",
+    "wallpaperProviderSettings": "Ajustes del proveedor",
     "wallpaperPluginsNone": "Ninguno",
     "wallpaperPlugins": "Complementos de fondo de pantalla",
     "noWallpaperPlugins": "No hay complementos de fondo de pantalla instalados",

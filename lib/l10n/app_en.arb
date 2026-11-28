@@ -20,6 +20,7 @@
     "applications": "Applications",
     "autoHideAppBar": "Automatically hide status bar",
     "hideStatusBarInGrid": "Hide status bar in grid",
+    "wallpaperProviderSettings": "Provider settings",
     "wallpaperPluginsNone": "None",
     "wallpaperPlugins": "Wallpaper plugins",
     "noWallpaperPlugins": "No wallpaper plugins installed",

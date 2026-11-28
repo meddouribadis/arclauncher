@@ -169,6 +169,8 @@ public class MainActivity extends FlutterActivity {
                 case "getWallpaperProviders" -> result.success(getWallpaperProviders());
                 case "getPluginWallpaper" ->
                         loadImageInBackground(result, () -> getPluginWallpaper((String) call.arguments()));
+                case "openWallpaperProviderSettings" ->
+                        result.success(openWallpaperProviderSettings((String) call.arguments()));
                 case "startAmbientMode" -> result.success(startAmbientMode());
                 case "getActiveNetworkInformation" -> result.success(getActiveNetworkInformation());
                 case "getDailyWifiUsage" -> {
@@ -662,6 +664,30 @@ public class MainActivity extends FlutterActivity {
         } finally {
             unbindService(connection);
         }
+    }
+
+    /**
+     * Opens the settingsActivity of the provider plugin matching the given uuid,
+     * so the user can configure the provider itself (e.g. Aerial Views
+     * playlists). The activity name may be relative to the provider package.
+     */
+    private boolean openWallpaperProviderSettings(String uuid) {
+        ResolveInfo provider = findWallpaperProvider(uuid);
+        if (provider == null || provider.serviceInfo == null) {
+            return false;
+        }
+        String settingsActivity = provider.serviceInfo.metaData == null
+                ? null
+                : provider.serviceInfo.metaData.getString("settingsActivity");
+        if (settingsActivity == null || settingsActivity.isEmpty()) {
+            return false;
+        }
+        if (settingsActivity.startsWith(".")) {
+            settingsActivity = provider.serviceInfo.packageName + settingsActivity;
+        }
+        Intent intent = new Intent();
+        intent.setComponent(new ComponentName(provider.serviceInfo.packageName, settingsActivity));
+        return tryStartActivity(intent);
     }
 
     private boolean isDefaultLauncher() {
