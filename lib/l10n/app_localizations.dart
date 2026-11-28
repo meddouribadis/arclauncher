@@ -686,6 +686,12 @@ abstract class AppLocalizations {
   /// **'Time based wallpaper'**
   String get timeBasedWallpaper;
 
+  /// No description provided for @openverseInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Interval'**
+  String get openverseInterval;
+
   /// No description provided for @openverseSlideshow.
   ///
   /// In en, this message translates to:

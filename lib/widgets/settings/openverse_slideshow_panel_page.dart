@@ -73,7 +73,7 @@ class OpenverseSlideshowPanelPage extends StatelessWidget {
                   ),
                   FocusableSettingsTile(
                     leading: const Icon(Icons.timer_outlined),
-                    title: Text(localizations.unsplashInterval),
+                    title: Text(localizations.openverseInterval),
                     trailing: Text(localizations.unsplashIntervalMinutes(settings.openverseIntervalMinutes)),
                     onPressed: () =>
                         settings.setOpenverseIntervalMinutes(_nextInterval(settings.openverseIntervalMinutes)),

@@ -320,6 +320,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timeBasedWallpaper => 'Time based wallpaper';
 
   @override
+  String get openverseInterval => 'Interval';
+
+  @override
   String get openverseSlideshow => 'Openverse slideshow';
 
   @override

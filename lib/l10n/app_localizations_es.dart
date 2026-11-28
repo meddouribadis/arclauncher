@@ -325,6 +325,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get timeBasedWallpaper => 'Fondo de pantalla según la hora';
 
   @override
+  String get openverseInterval => 'Intervalo';
+
+  @override
   String get openverseSlideshow => 'Carrusel de Openverse';
 
   @override
