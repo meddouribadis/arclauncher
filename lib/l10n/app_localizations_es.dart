@@ -72,6 +72,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get hideStatusBarInGrid => 'Ocultar barra de estado en la cuadrícula';
 
   @override
+  String get wallpaperPluginsNone => 'Ninguno';
+
+  @override
+  String get wallpaperPlugins => 'Complementos de fondo de pantalla';
+
+  @override
+  String get noWallpaperPlugins =>
+      'No hay complementos de fondo de pantalla instalados';
+
+  @override
   String get backButtonAction => 'Acción del botón \'Atrás\'';
 
   @override

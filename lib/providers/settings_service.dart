@@ -313,6 +313,18 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Uuid of the selected Projectivy wallpaper provider plugin, null = none.
+  String? get wallpaperProviderUuid => _sharedPreferences.getString("wallpaper_provider_uuid");
+
+  Future<void> setWallpaperProviderUuid(String? value) async {
+    if (value == null) {
+      await _sharedPreferences.remove("wallpaper_provider_uuid");
+    } else {
+      await _sharedPreferences.setString("wallpaper_provider_uuid", value);
+    }
+    notifyListeners();
+  }
+
   /// Each user brings their own Unsplash API access key (Demo apps are limited to 50 requests/hour).
   String get unsplashAccessKey => _sharedPreferences.getString("unsplash_access_key") ?? "";
 

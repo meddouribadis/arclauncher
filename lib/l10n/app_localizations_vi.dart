@@ -72,6 +72,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get hideStatusBarInGrid => 'Ẩn thanh trạng thái khi xem lưới ứng dụng';
 
   @override
+  String get wallpaperPluginsNone => 'Không';
+
+  @override
+  String get wallpaperPlugins => 'Plugin hình nền';
+
+  @override
+  String get noWallpaperPlugins => 'Không có plugin hình nền nào được cài đặt';
+
+  @override
   String get backButtonAction => 'Chức năng nút Quay lại';
 
   @override

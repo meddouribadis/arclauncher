@@ -31,6 +31,7 @@ import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
@@ -100,6 +101,8 @@ public class MainActivity extends FlutterActivity {
     private static final String PERMISSION_READ_TV_LISTINGS = "android.permission.READ_TV_LISTINGS";
     private static final int REQUEST_CODE_READ_TV_LISTINGS = 1001;
     private static final String COLUMN_ASPECT_RATIO = "aspect_ratio";
+    // Projectivy wallpaper provider plugin contract (see issue #67).
+    private static final String WALLPAPER_PROVIDER_ACTION = "tv.projectivy.plugin.WALLPAPER_PROVIDER";
     private static final int WATCH_NEXT_MIN_IMAGE_WIDTH = 1920;
     private static final int WATCH_NEXT_CACHE_MIN_WIDTH = 320;
     private static final long WATCH_NEXT_CACHE_MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000;
@@ -153,6 +156,7 @@ public class MainActivity extends FlutterActivity {
                 case "uninstallApp" -> result.success(uninstallApp(call.arguments()));
                 case "isDefaultLauncher" -> result.success(isDefaultLauncher());
                 case "checkForGetContentAvailability" -> result.success(checkForGetContentAvailability());
+                case "getWallpaperProviders" -> result.success(getWallpaperProviders());
                 case "startAmbientMode" -> result.success(startAmbientMode());
                 case "getActiveNetworkInformation" -> result.success(getActiveNetworkInformation());
                 case "getDailyWifiUsage" -> {
@@ -539,6 +543,41 @@ public class MainActivity extends FlutterActivity {
         }
         Intent openDocIntent = new Intent(Intent.ACTION_OPEN_DOCUMENT, null).setTypeAndNormalize("image/*");
         return !getPackageManager().queryIntentActivities(openDocIntent, 0).isEmpty();
+    }
+
+    /**
+     * Lists installed Projectivy wallpaper provider plugins (e.g. Aerial Views)
+     * so they can be used as a wallpaper source. The plugin contract:
+     * a service answering action tv.projectivy.plugin.WALLPAPER_PROVIDER with
+     * apiVersion / uuid / name meta-data.
+     */
+    private List<Map<String, Serializable>> getWallpaperProviders() {
+        List<Map<String, Serializable>> providers = new ArrayList<>();
+        Intent intent = new Intent(WALLPAPER_PROVIDER_ACTION);
+        List<ResolveInfo> services = getPackageManager().queryIntentServices(intent, 0);
+
+        for (ResolveInfo resolveInfo : services) {
+            ServiceInfo serviceInfo = resolveInfo.serviceInfo;
+            if (serviceInfo == null) {
+                continue;
+            }
+            Bundle metaData = serviceInfo.metaData;
+            String uuid = metaData == null ? null : metaData.getString("uuid");
+            if (uuid == null || uuid.isEmpty()) {
+                continue;
+            }
+
+            Map<String, Serializable> provider = new HashMap<>();
+            provider.put("packageName", serviceInfo.packageName);
+            // "name" meta-data is often a @string resource id; fall back to the service label.
+            Object name = metaData.get("name");
+            provider.put("name", name instanceof String s ? s : serviceInfo.loadLabel(getPackageManager()).toString());
+            provider.put("uuid", uuid);
+            provider.put("apiVersion", metaData.containsKey("apiVersion") ? metaData.getInt("apiVersion") : 0);
+            provider.put("settingsActivity", metaData.getString("settingsActivity"));
+            providers.add(provider);
+        }
+        return providers;
     }
 
     private boolean isDefaultLauncher() {

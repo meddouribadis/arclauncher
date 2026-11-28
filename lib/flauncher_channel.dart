@@ -143,6 +143,13 @@ class FLauncherChannel {
     return videos?.map((e) => e.cast<String, dynamic>()).toList() ?? [];
   }
 
+  /// Installed Projectivy wallpaper provider plugins (e.g. Aerial Views).
+  Future<List<Map<String, dynamic>>> getWallpaperProviders() async {
+    List<Map<dynamic, dynamic>>? providers =
+        await _methodChannel.invokeListMethod("getWallpaperProviders");
+    return providers?.map((e) => e.cast<String, dynamic>()).toList() ?? [];
+  }
+
   Future<Uint8List?> getMediaStoreVideoThumbnail(int id, {String? path}) async {
     try {
       return await _methodChannel.invokeMethod<Uint8List>(

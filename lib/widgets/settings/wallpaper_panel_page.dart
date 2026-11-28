@@ -24,6 +24,7 @@ import 'package:arclauncher/widgets/settings/focusable_settings_tile.dart';
 import 'package:arclauncher/widgets/settings/gradient_panel_page.dart';
 import 'package:arclauncher/widgets/settings/reddit_wallpaper_panel_page.dart';
 import 'package:arclauncher/widgets/settings/unsplash_slideshow_panel_page.dart';
+import 'package:arclauncher/widgets/settings/wallpaper_providers_page.dart';
 import 'package:arclauncher/widgets/tv_media_picker.dart';
 import 'package:arclauncher/widgets/settings/settings_theme.dart';
 import 'package:flutter/material.dart';
@@ -123,6 +124,11 @@ class WallpaperPanelPage extends StatelessWidget {
                 leading: const Icon(Icons.photo_library_outlined),
                 title: Text(localizations.redditWallpaper),
                 onPressed: () => Navigator.of(context).pushNamed(RedditWallpaperPanelPage.routeName),
+              ),
+              FocusableSettingsTile(
+                leading: const Icon(Icons.extension),
+                title: Text(localizations.wallpaperPlugins),
+                onPressed: () => Navigator.of(context).pushNamed(WallpaperProvidersPage.routeName),
               ),
             ],
           ),
