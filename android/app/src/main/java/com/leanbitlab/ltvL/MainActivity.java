@@ -18,8 +18,10 @@
 
 package com.omeda.arc;
 
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.content.pm.*;
 import android.graphics.Bitmap;
@@ -33,6 +35,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.Looper;
 import android.provider.MediaStore;
 import android.provider.Settings;
@@ -64,6 +67,10 @@ import io.flutter.plugin.common.BinaryMessenger;
 import io.flutter.plugin.common.EventChannel;
 import io.flutter.plugin.common.MethodChannel;
 
+import tv.projectivy.plugin.wallpaperprovider.api.Event;
+import tv.projectivy.plugin.wallpaperprovider.api.IWallpaperProviderService;
+import tv.projectivy.plugin.wallpaperprovider.api.Wallpaper;
+
 import java.io.ByteArrayOutputStream;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -80,7 +87,10 @@ import java.util.Map;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.concurrent.Callable;
+import java.util.Random;
 import java.util.concurrent.CompletionService;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.ExecutorService;
@@ -157,6 +167,8 @@ public class MainActivity extends FlutterActivity {
                 case "isDefaultLauncher" -> result.success(isDefaultLauncher());
                 case "checkForGetContentAvailability" -> result.success(checkForGetContentAvailability());
                 case "getWallpaperProviders" -> result.success(getWallpaperProviders());
+                case "getPluginWallpaper" ->
+                        loadImageInBackground(result, () -> getPluginWallpaper((String) call.arguments()));
                 case "startAmbientMode" -> result.success(startAmbientMode());
                 case "getActiveNetworkInformation" -> result.success(getActiveNetworkInformation());
                 case "getDailyWifiUsage" -> {
@@ -578,6 +590,78 @@ public class MainActivity extends FlutterActivity {
             providers.add(provider);
         }
         return providers;
+    }
+
+    private ResolveInfo findWallpaperProvider(String uuid) {
+        if (uuid == null || uuid.isEmpty()) {
+            return null;
+        }
+        List<ResolveInfo> services =
+                getPackageManager().queryIntentServices(new Intent(WALLPAPER_PROVIDER_ACTION), 0);
+        for (ResolveInfo resolveInfo : services) {
+            if (resolveInfo.serviceInfo == null || resolveInfo.serviceInfo.metaData == null) {
+                continue;
+            }
+            if (uuid.equals(resolveInfo.serviceInfo.metaData.getString("uuid"))) {
+                return resolveInfo;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Binds the selected wallpaper provider plugin, asks it for wallpapers on a
+     * TimeElapsed event, picks a random IMAGE item and returns its bytes
+     * (content:// or https). Runs on the image executor: the bind round-trip and
+     * the image read never touch the main thread. The connection is released as
+     * soon as the bytes are read, so no cross-app binding is held on screen.
+     */
+    private byte[] getPluginWallpaper(String uuid) {
+        ResolveInfo provider = findWallpaperProvider(uuid);
+        if (provider == null || provider.serviceInfo == null) {
+            return new byte[0];
+        }
+
+        Intent serviceIntent = new Intent(WALLPAPER_PROVIDER_ACTION)
+                .setComponent(new ComponentName(provider.serviceInfo.packageName, provider.serviceInfo.name));
+
+        CompletableFuture<IWallpaperProviderService> serviceFuture = new CompletableFuture<>();
+        ServiceConnection connection = new ServiceConnection() {
+            @Override
+            public void onServiceConnected(ComponentName name, IBinder binder) {
+                serviceFuture.complete(IWallpaperProviderService.Stub.asInterface(binder));
+            }
+
+            @Override
+            public void onServiceDisconnected(ComponentName name) {
+            }
+        };
+
+        if (!bindService(serviceIntent, connection, Context.BIND_AUTO_CREATE)) {
+            return new byte[0];
+        }
+
+        try {
+            IWallpaperProviderService service = serviceFuture.get(10, TimeUnit.SECONDS);
+            List<Wallpaper> images = new ArrayList<>();
+            for (Wallpaper wallpaper : service.getWallpapers(Event.TimeElapsed.INSTANCE)) {
+                // WallpaperType.IMAGE
+                if (wallpaper != null && wallpaper.getType() == 0 && !wallpaper.getUri().isEmpty()) {
+                    images.add(wallpaper);
+                }
+            }
+            if (images.isEmpty()) {
+                return new byte[0];
+            }
+            Wallpaper chosen = images.get(new Random().nextInt(images.size()));
+            String uri = chosen.getUri();
+            return uri.startsWith("content://") ? loadContentUriImage(uri) : downloadImage(uri);
+        } catch (Exception e) {
+            android.util.Log.e("MainActivity", "Error fetching plugin wallpaper", e);
+            return new byte[0];
+        } finally {
+            unbindService(connection);
+        }
     }
 
     private boolean isDefaultLauncher() {

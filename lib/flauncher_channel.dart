@@ -150,6 +150,18 @@ class FLauncherChannel {
     return providers?.map((e) => e.cast<String, dynamic>()).toList() ?? [];
   }
 
+  /// Fetches one random image wallpaper from the selected provider plugin and
+  /// returns its bytes, or empty bytes when the provider is missing or has no
+  /// image wallpaper to offer.
+  Future<Uint8List> getPluginWallpaper(String uuid) async {
+    try {
+      final result = await _methodChannel.invokeMethod('getPluginWallpaper', uuid);
+      return result ?? Uint8List(0);
+    } on PlatformException {
+      return Uint8List(0);
+    }
+  }
+
   Future<Uint8List?> getMediaStoreVideoThumbnail(int id, {String? path}) async {
     try {
       return await _methodChannel.invokeMethod<Uint8List>(

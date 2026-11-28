@@ -19,6 +19,8 @@
 plugins {
     id "com.android.application"
     id "dev.flutter.flutter-gradle-plugin"
+    id "org.jetbrains.kotlin.android"
+    id "org.jetbrains.kotlin.plugin.parcelize"
 }
 
 def localProperties = new Properties()
@@ -128,6 +130,17 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // Match the Java JVM target so the vendored Projectivy API (Kotlin) and the
+    // app sources (Java) compile to the same bytecode version.
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    // Needed to compile the vendored Projectivy wallpaper provider AIDL.
+    buildFeatures {
+        aidl true
     }
 
     namespace 'com.omeda.arc'
