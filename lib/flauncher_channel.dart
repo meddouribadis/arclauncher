@@ -71,6 +71,12 @@ class FLauncherChannel {
   Future<bool> checkForGetContentAvailability() async =>
       await _methodChannel.invokeMethod("checkForGetContentAvailability");
 
+  /// Picks a single file through the system file explorer (ACTION_GET_CONTENT)
+  /// and returns its content URI, or null when the user cancels or no explorer
+  /// can handle the request.
+  Future<String?> pickFileViaFileExplorer(String mimeType) async =>
+      await _methodChannel.invokeMethod<String>("pickFileViaFileExplorer", mimeType);
+
   Future<Map<String, dynamic>> getActiveNetworkInformation() async {
     Map<dynamic, dynamic> map = await _methodChannel.invokeMethod("getActiveNetworkInformation");
     return map.cast<String, dynamic>();

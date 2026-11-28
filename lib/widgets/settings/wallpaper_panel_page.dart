@@ -72,7 +72,7 @@ class WallpaperPanelPage extends StatelessWidget {
                           leading: Icon(Icons.videocam_outlined),
                           title: Text(localizations.pickDayVideoWallpaper),
                           onPressed: () =>
-                              _pickWallpaper(context, (s, media) => s.pickVideoWallpaperDay(File(media.path)), true),
+                              _pickWallpaper(context, (s, media) => s.pickVideoWallpaperDay(File(media.path!)), true),
                         ),
                         FocusableSettingsTile(
                           leading: Icon(Icons.nights_stay),
@@ -84,7 +84,7 @@ class WallpaperPanelPage extends StatelessWidget {
                           leading: Icon(Icons.videocam_outlined),
                           title: Text(localizations.pickNightVideoWallpaper),
                           onPressed: () =>
-                              _pickWallpaper(context, (s, media) => s.pickVideoWallpaperNight(File(media.path)), true),
+                              _pickWallpaper(context, (s, media) => s.pickVideoWallpaperNight(File(media.path!)), true),
                         ),
                       ],
                     );
@@ -107,7 +107,7 @@ class WallpaperPanelPage extends StatelessWidget {
                           leading: Icon(Icons.videocam_outlined),
                           title: Text(localizations.video, style: Theme.of(context).textTheme.bodyMedium),
                           onPressed: () =>
-                              _pickWallpaper(context, (s, media) => s.pickVideoWallpaper(File(media.path)), true),
+                              _pickWallpaper(context, (s, media) => s.pickVideoWallpaper(File(media.path!)), true),
                         ),
                       ],
                     );

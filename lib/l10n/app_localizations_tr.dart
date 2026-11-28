@@ -72,6 +72,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get hideStatusBarInGrid => 'Durum çubuğunu ızgarada gizle';
 
   @override
+  String get browseFiles => 'Dosyalara göz at';
+
+  @override
   String get backButtonAction => 'Geri tuşu eylemi';
 
   @override

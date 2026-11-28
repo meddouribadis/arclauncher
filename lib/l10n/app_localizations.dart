@@ -230,6 +230,12 @@ abstract class AppLocalizations {
   /// **'Hide status bar in grid'**
   String get hideStatusBarInGrid;
 
+  /// No description provided for @browseFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse files'**
+  String get browseFiles;
+
   /// No description provided for @backButtonAction.
   ///
   /// In en, this message translates to:

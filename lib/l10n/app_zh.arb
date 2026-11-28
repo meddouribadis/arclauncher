@@ -21,6 +21,7 @@
   "applications": "应用",
   "autoHideAppBar": "自动隐藏状态栏",
   "hideStatusBarInGrid": "在网格中隐藏状态栏",
+  "browseFiles": "浏览文件",
   "backButtonAction": "返回键操作",
   "category": "分类",
   "categories": "分类",

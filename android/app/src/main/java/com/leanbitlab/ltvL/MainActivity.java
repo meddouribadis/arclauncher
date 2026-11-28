@@ -18,6 +18,7 @@
 
 package com.omeda.arc;
 
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -109,6 +110,11 @@ public class MainActivity extends FlutterActivity {
 
     private MethodChannel methodChannel;
 
+    // Pending result of the ACTION_GET_CONTENT file-explorer pick; the Dart side
+    // awaits it while the system picker is on screen.
+    private static final int REQUEST_CODE_FILE_EXPLORER = 4002;
+    private MethodChannel.Result pendingFileExplorerResult;
+
     // singleTask: a repeated HOME press with the launcher on screen arrives here, not in onResume.
     @Override
     protected void onNewIntent(@NonNull Intent intent) {
@@ -153,6 +159,13 @@ public class MainActivity extends FlutterActivity {
                 case "uninstallApp" -> result.success(uninstallApp(call.arguments()));
                 case "isDefaultLauncher" -> result.success(isDefaultLauncher());
                 case "checkForGetContentAvailability" -> result.success(checkForGetContentAvailability());
+                case "pickFileViaFileExplorer" -> {
+                    pendingFileExplorerResult = result;
+                    if (!pickFileViaFileExplorer((String) call.arguments)) {
+                        pendingFileExplorerResult = null;
+                        result.success(null);
+                    }
+                }
                 case "startAmbientMode" -> result.success(startAmbientMode());
                 case "getActiveNetworkInformation" -> result.success(getActiveNetworkInformation());
                 case "getDailyWifiUsage" -> {
@@ -539,6 +552,36 @@ public class MainActivity extends FlutterActivity {
         }
         Intent openDocIntent = new Intent(Intent.ACTION_OPEN_DOCUMENT, null).setTypeAndNormalize("image/*");
         return !getPackageManager().queryIntentActivities(openDocIntent, 0).isEmpty();
+    }
+
+    /**
+     * Picks a single file through the system file explorer. Used for images the
+     * MediaStore does not index (adb push leaves them is_pending, owned by the
+     * shell), so the content URI is read directly rather than through MediaStore.
+     */
+    private boolean pickFileViaFileExplorer(String mimeType) {
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.setTypeAndNormalize(mimeType);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        try {
+            startActivityForResult(intent, REQUEST_CODE_FILE_EXPLORER);
+            return true;
+        } catch (ActivityNotFoundException e) {
+            return false;
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQUEST_CODE_FILE_EXPLORER && pendingFileExplorerResult != null) {
+            String uri = resultCode == RESULT_OK && data != null && data.getData() != null
+                    ? data.getData().toString()
+                    : null;
+            pendingFileExplorerResult.success(uri);
+            pendingFileExplorerResult = null;
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
     }
 
     private boolean isDefaultLauncher() {

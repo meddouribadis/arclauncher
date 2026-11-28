@@ -72,6 +72,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get hideStatusBarInGrid => 'Ẩn thanh trạng thái khi xem lưới ứng dụng';
 
   @override
+  String get browseFiles => 'Duyệt tệp';
+
+  @override
   String get backButtonAction => 'Chức năng nút Quay lại';
 
   @override
