@@ -155,15 +155,23 @@ class FLauncherChannel {
   Future<bool> openWallpaperProviderSettings(String uuid) async =>
       await _methodChannel.invokeMethod<bool>("openWallpaperProviderSettings", uuid) ?? false;
 
-  /// Fetches one random image wallpaper from the selected provider plugin and
-  /// returns its bytes, or empty bytes when the provider is missing or has no
-  /// image wallpaper to offer.
-  Future<Uint8List> getPluginWallpaper(String uuid) async {
+  /// Fetches one random usable wallpaper from the selected provider plugin.
+  /// Video wallpapers stream by [PluginWallpaper.uri] (never copied into
+  /// memory); image wallpapers come back as [PluginWallpaper.bytes]. An empty
+  /// [PluginWallpaper.type] means the provider had nothing to offer.
+  Future<PluginWallpaper> getPluginWallpaper(String uuid) async {
     try {
       final result = await _methodChannel.invokeMethod('getPluginWallpaper', uuid);
-      return result ?? Uint8List(0);
+      if (result is Map) {
+        final type = result['type'] as String? ?? '';
+        if (type == 'video') {
+          return PluginWallpaper(type: type, uri: result['uri'] as String?);
+        }
+        return PluginWallpaper(type: type, bytes: result['bytes'] as Uint8List? ?? Uint8List(0));
+      }
+      return PluginWallpaper();
     } on PlatformException {
-      return Uint8List(0);
+      return PluginWallpaper();
     }
   }
 
@@ -260,4 +268,14 @@ class FLauncherChannel {
   /// Delete the cached Watch Next images so they are loaded from their providers again
   Future<void> clearWatchNextImageCache() async =>
       await _methodChannel.invokeMethod('clearWatchNextImageCache');
+}
+
+/// One wallpaper handed over by a Projectivy provider plugin.
+class PluginWallpaper {
+  /// "image", "video" or empty when the provider had nothing to offer.
+  final String type;
+  final String? uri;
+  final Uint8List? bytes;
+
+  const PluginWallpaper({this.type = "", this.uri, this.bytes});
 }

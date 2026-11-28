@@ -167,8 +167,13 @@ public class MainActivity extends FlutterActivity {
                 case "isDefaultLauncher" -> result.success(isDefaultLauncher());
                 case "checkForGetContentAvailability" -> result.success(checkForGetContentAvailability());
                 case "getWallpaperProviders" -> result.success(getWallpaperProviders());
-                case "getPluginWallpaper" ->
-                        loadImageInBackground(result, () -> getPluginWallpaper((String) call.arguments()));
+                case "getPluginWallpaper" -> {
+                    String uuid = (String) call.arguments();
+                    imageExecutor.execute(() -> {
+                        Map<String, Object> wallpaper = getPluginWallpaper(uuid);
+                        mainHandler.post(() -> result.success(wallpaper));
+                    });
+                }
                 case "openWallpaperProviderSettings" ->
                         result.success(openWallpaperProviderSettings((String) call.arguments()));
                 case "startAmbientMode" -> result.success(startAmbientMode());
@@ -613,15 +618,18 @@ public class MainActivity extends FlutterActivity {
 
     /**
      * Binds the selected wallpaper provider plugin, asks it for wallpapers on a
-     * TimeElapsed event, picks a random IMAGE item and returns its bytes
-     * (content:// or https). Runs on the image executor: the bind round-trip and
-     * the image read never touch the main thread. The connection is released as
-     * soon as the bytes are read, so no cross-app binding is held on screen.
+     * TimeElapsed event, picks a random usable item and returns it. Runs on the
+     * image executor: the bind round-trip and any byte read never touch the
+     * main thread. The connection is released as soon as the item is read, so
+     * no cross-app binding is held on screen.
+     *
+     * Videos stream by uri (never copied into memory); images come back as
+     * bytes (content:// or https).
      */
-    private byte[] getPluginWallpaper(String uuid) {
+    private Map<String, Object> getPluginWallpaper(String uuid) {
         ResolveInfo provider = findWallpaperProvider(uuid);
         if (provider == null || provider.serviceInfo == null) {
-            return new byte[0];
+            return new HashMap<>();
         }
 
         Intent serviceIntent = new Intent(WALLPAPER_PROVIDER_ACTION)
@@ -640,27 +648,37 @@ public class MainActivity extends FlutterActivity {
         };
 
         if (!bindService(serviceIntent, connection, Context.BIND_AUTO_CREATE)) {
-            return new byte[0];
+            return new HashMap<>();
         }
 
         try {
             IWallpaperProviderService service = serviceFuture.get(10, TimeUnit.SECONDS);
-            List<Wallpaper> images = new ArrayList<>();
+            // WallpaperType.IMAGE / WallpaperType.VIDEO
+            List<Wallpaper> usable = new ArrayList<>();
             for (Wallpaper wallpaper : service.getWallpapers(Event.TimeElapsed.INSTANCE)) {
-                // WallpaperType.IMAGE
-                if (wallpaper != null && wallpaper.getType() == 0 && !wallpaper.getUri().isEmpty()) {
-                    images.add(wallpaper);
+                if (wallpaper != null && !wallpaper.getUri().isEmpty()
+                        && (wallpaper.getType() == 0 || wallpaper.getType() == 4)) {
+                    usable.add(wallpaper);
                 }
             }
-            if (images.isEmpty()) {
-                return new byte[0];
+            if (usable.isEmpty()) {
+                return new HashMap<>();
             }
-            Wallpaper chosen = images.get(new Random().nextInt(images.size()));
-            String uri = chosen.getUri();
-            return uri.startsWith("content://") ? loadContentUriImage(uri) : downloadImage(uri);
+            Wallpaper chosen = usable.get(new Random().nextInt(usable.size()));
+            Map<String, Object> result = new HashMap<>();
+            if (chosen.getType() == 4) {
+                // Video: hand the uri to the player, no download.
+                result.put("type", "video");
+                result.put("uri", chosen.getUri());
+            } else {
+                String uri = chosen.getUri();
+                result.put("type", "image");
+                result.put("bytes", uri.startsWith("content://") ? loadContentUriImage(uri) : downloadImage(uri));
+            }
+            return result;
         } catch (Exception e) {
             android.util.Log.e("MainActivity", "Error fetching plugin wallpaper", e);
-            return new byte[0];
+            return new HashMap<>();
         } finally {
             unbindService(connection);
         }

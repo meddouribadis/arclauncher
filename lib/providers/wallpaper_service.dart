@@ -59,6 +59,15 @@ class WallpaperService extends ChangeNotifier {
   File? _pluginWallpaperFile;
   Timer? _pluginTimer;
   String? _lastPluginUuid;
+  String? _pluginWallpaperVideoUri;
+
+  /// Current plugin video wallpaper, streamed from the provider; only exposed
+  /// while a provider is selected.
+  String? get pluginWallpaperVideoUri =>
+      _settingsService.wallpaperProviderUuid != null ? _pluginWallpaperVideoUri : null;
+
+  /// Whether any video wallpaper (local or plugin) covers the screen.
+  bool get hasVideoBackground => wallpaperVideoFile != null || pluginWallpaperVideoUri != null;
 
   static const Duration redditConfigDebounce = Duration(seconds: 3);
 
@@ -247,7 +256,10 @@ class WallpaperService extends ChangeNotifier {
     _pluginTimer?.cancel();
     _pluginTimer = null;
     final uuid = _settingsService.wallpaperProviderUuid;
-    if (uuid == null || !_initialized) return;
+    if (uuid == null || !_initialized) {
+      _pluginWallpaperVideoUri = null;
+      return;
+    }
     _pluginTimer = Timer.periodic(pluginWallpaperRefresh, (_) => _advancePluginWallpaper());
     final file = _pluginWallpaperFile;
     // Reuse the cached wallpaper after a reboot unless it is missing or already due for a change.
@@ -261,12 +273,21 @@ class WallpaperService extends ChangeNotifier {
   Future<void> _advancePluginWallpaper() async {
     final uuid = _settingsService.wallpaperProviderUuid;
     if (uuid == null || !_initialized) return;
-    final bytes = await _channel.getPluginWallpaper(uuid);
+    final wallpaper = await _channel.getPluginWallpaper(uuid);
     // The selection may have changed while the fetch was in flight.
-    if (bytes.isEmpty || _settingsService.wallpaperProviderUuid != uuid) return;
+    if (_settingsService.wallpaperProviderUuid != uuid) return;
+
+    if (wallpaper.type == "video" && (wallpaper.uri?.isNotEmpty ?? false)) {
+      _pluginWallpaperVideoUri = wallpaper.uri;
+      _updateWallpaper(force: true);
+      return;
+    }
+    if (wallpaper.type != "image" || (wallpaper.bytes?.isEmpty ?? true)) return;
+
+    _pluginWallpaperVideoUri = null;
     final file = _pluginWallpaperFile;
     if (file == null) return;
-    await file.writeAsBytes(bytes, flush: true);
+    await file.writeAsBytes(wallpaper.bytes!, flush: true);
     _updateWallpaper(force: true);
   }
 
@@ -320,7 +341,11 @@ class WallpaperService extends ChangeNotifier {
     final slideshowFile = _slideshowFile;
     final redditFile = _redditFile;
     final pluginFile = _pluginWallpaperFile;
-    if (_settingsService.wallpaperProviderUuid != null && pluginFile != null && pluginFile.existsSync()) {
+    final pluginVideoUri = pluginWallpaperVideoUri;
+    if (pluginVideoUri != null) {
+      // The plugin video background covers the screen instead of an image.
+      newWallpaper = null;
+    } else if (_settingsService.wallpaperProviderUuid != null && pluginFile != null && pluginFile.existsSync()) {
       newWallpaper = FileImage(pluginFile);
     } else if (_settingsService.redditWallpaperEnabled && redditFile != null && redditFile.existsSync()) {
       newWallpaper = FileImage(redditFile);

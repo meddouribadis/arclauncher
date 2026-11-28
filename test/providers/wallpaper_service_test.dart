@@ -189,7 +189,7 @@ void main() {
       final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(channel, (call) async {
         if (call.method == 'getPluginWallpaper') {
-          return Uint8List.fromList([0x05, 0x06]);
+          return {'type': 'image', 'bytes': Uint8List.fromList([0x05, 0x06])};
         }
         return null;
       });
@@ -220,7 +220,7 @@ void main() {
       final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(channel, (call) async {
         if (call.method == 'getPluginWallpaper') {
-          return Uint8List(0);
+          return <String, Object>{};
         }
         return null;
       });
@@ -232,6 +232,34 @@ void main() {
 
       await Future.delayed(const Duration(milliseconds: 200));
 
+      expect(File("./wallpaper_plugin").existsSync(), isFalse);
+      expect(wallpaperService.wallpaper, isNull);
+    });
+
+    test("streams plugin video wallpapers instead of downloading them", () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      const channel = MethodChannel('me.efesser.flauncher/method');
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'getPluginWallpaper') {
+          return {'type': 'video', 'uri': 'https://example.com/aerial.mp4'};
+        }
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      final settingsService = _createSettingsService(wallpaperProviderUuid: 'plugin-uuid');
+      final wallpaperService = WallpaperService(settingsService);
+      await untilCalled(pathProviderPlatform.getApplicationDocumentsPath());
+
+      var waited = 0;
+      while (wallpaperService.pluginWallpaperVideoUri == null && waited < 5000) {
+        await Future.delayed(const Duration(milliseconds: 20));
+        waited += 20;
+      }
+
+      expect(wallpaperService.pluginWallpaperVideoUri, 'https://example.com/aerial.mp4');
+      expect(wallpaperService.hasVideoBackground, isTrue);
       expect(File("./wallpaper_plugin").existsSync(), isFalse);
       expect(wallpaperService.wallpaper, isNull);
     });
