@@ -49,4 +49,24 @@ void main() {
     final afterRefresh = DateFormat('HH:mm:ss').format(clockService.now);
     expect(find.text(afterRefresh), findsOneWidget);
   });
+
+  testWidgets("resuming the app refreshes the clock", (tester) async {
+    final clockService = ClockService();
+    addTearDown(clockService.dispose);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ClockService>.value(
+        value: clockService,
+        builder: (_, __) => MaterialApp(
+          home: Scaffold(body: DateTimeWidget('HH:mm:ss')),
+        ),
+      ),
+    );
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    final afterResume = DateFormat('HH:mm:ss').format(clockService.now);
+    expect(find.text(afterResume), findsOneWidget);
+  });
 }

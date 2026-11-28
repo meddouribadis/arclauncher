@@ -43,11 +43,13 @@ class DateTimeWidget extends StatefulWidget {
   State<DateTimeWidget> createState() => _DateTimeWidgetState();
 }
 
-class _DateTimeWidgetState extends State<DateTimeWidget> {
+class _DateTimeWidgetState extends State<DateTimeWidget>
+    with WidgetsBindingObserver {
   late DateFormat _dateFormat;
   late Duration _interval;
   late ClockService _clock;
   late DateTime _now;
+  late String _formattedNow;
 
   @override
   void initState() {
@@ -57,8 +59,10 @@ class _DateTimeWidgetState extends State<DateTimeWidget> {
     _interval = widget.updateInterval ?? _defaultInterval();
     _clock = context.read<ClockService>();
     _now = _clock.now;
+    _formattedNow = _dateFormat.format(_now);
     _clock.subscribe(_interval);
     _clock.addListener(_onClockChanged);
+    WidgetsBinding.instance.addObserver(this);
   }
 
   /// Returns 1-second interval if format contains seconds, otherwise 1-minute.
@@ -78,6 +82,7 @@ class _DateTimeWidgetState extends State<DateTimeWidget> {
       _dateFormat = DateFormat(widget._dateTimeFormatString, Platform.localeName);
       setState(() {
         _now = _clock.now;
+        _formattedNow = _dateFormat.format(_now);
       });
     }
     if (oldWidget.updateInterval != widget.updateInterval) {
@@ -89,14 +94,29 @@ class _DateTimeWidgetState extends State<DateTimeWidget> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _clock.unsubscribe(_interval);
     _clock.removeListener(_onClockChanged);
     super.dispose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Pick up system time changes that happened while backgrounded (NTP sync
+    // with the launcher behind another app).
+    if (state == AppLifecycleState.resumed) {
+      _clock.refresh();
+    }
+  }
+
   void _onClockChanged() {
+    // Skip rebuilds when the formatted text is unchanged (e.g. second-level
+    // refreshes for a minute-level format).
+    final formatted = _dateFormat.format(_clock.now);
+    if (formatted == _formattedNow) return;
     setState(() {
       _now = _clock.now;
+      _formattedNow = formatted;
     });
   }
 
