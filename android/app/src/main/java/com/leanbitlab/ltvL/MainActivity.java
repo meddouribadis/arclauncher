@@ -135,7 +135,22 @@ public class MainActivity extends FlutterActivity {
         methodChannel = new MethodChannel(messenger, METHOD_CHANNEL);
         methodChannel.setMethodCallHandler((call, result) -> {
             switch (call.method) {
-                case "getApplications" -> result.success(getApplications());
+                // The two intent queries plus N label loads must not block the
+                // platform thread; Dart already awaits the reply asynchronously.
+                case "getApplications" -> {
+                    Thread fetch = new Thread(() -> {
+                        List<Map<String, Serializable>> applications;
+                        try {
+                            applications = getApplications();
+                        } catch (Throwable t) {
+                            android.util.Log.e("MainActivity", "Error loading applications", t);
+                            applications = new ArrayList<>();
+                        }
+                        List<Map<String, Serializable>> reply = applications;
+                        mainHandler.post(() -> result.success(reply));
+                    }, "getApplications");
+                    fetch.start();
+                }
                 case "getApplicationBanner" ->
                         loadImageInBackground(result, () -> getApplicationBanner(call.arguments()));
                 case "getApplicationIcon" ->
