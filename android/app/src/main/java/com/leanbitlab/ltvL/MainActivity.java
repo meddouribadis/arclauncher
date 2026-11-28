@@ -211,8 +211,34 @@ public class MainActivity extends FlutterActivity {
                     result.success(setSystemBrightness(brightness));
                 }
                 case "openWifiSettings" -> result.success(openWifiSettings());
-                case "getMediaStoreImages" -> result.success(getMediaStoreImages());
-                case "getMediaStoreVideos" -> result.success(getMediaStoreVideos());
+                case "getMediaStoreImages" -> {
+                    Thread fetch = new Thread(() -> {
+                        List<Map<String, Object>> images;
+                        try {
+                            images = getMediaStoreImages();
+                        } catch (Throwable t) {
+                            android.util.Log.e("MainActivity", "Error loading media store images", t);
+                            images = new ArrayList<>();
+                        }
+                        List<Map<String, Object>> reply = images;
+                        mainHandler.post(() -> result.success(reply));
+                    }, "getMediaStoreImages");
+                    fetch.start();
+                }
+                case "getMediaStoreVideos" -> {
+                    Thread fetch = new Thread(() -> {
+                        List<Map<String, Object>> videos;
+                        try {
+                            videos = getMediaStoreVideos();
+                        } catch (Throwable t) {
+                            android.util.Log.e("MainActivity", "Error loading media store videos", t);
+                            videos = new ArrayList<>();
+                        }
+                        List<Map<String, Object>> reply = videos;
+                        mainHandler.post(() -> result.success(reply));
+                    }, "getMediaStoreVideos");
+                    fetch.start();
+                }
                 case "getMediaStoreVideoThumbnail" -> {
                     Number id = call.argument("id");
                     String path = call.argument("path");
@@ -232,7 +258,19 @@ public class MainActivity extends FlutterActivity {
                 }
                 case "getWatchNextItems" -> {
                     int limit = call.arguments() != null ? (int) call.arguments() : 10;
-                    result.success(getWatchNextItems(limit));
+                    // TV Provider queries must not block the platform thread.
+                    Thread fetch = new Thread(() -> {
+                        List<Map<String, Object>> items;
+                        try {
+                            items = getWatchNextItems(limit);
+                        } catch (Throwable t) {
+                            android.util.Log.e("MainActivity", "Error loading Watch Next items", t);
+                            items = new ArrayList<>();
+                        }
+                        List<Map<String, Object>> reply = items;
+                        mainHandler.post(() -> result.success(reply));
+                    }, "getWatchNextItems");
+                    fetch.start();
                 }
                 case "launchWatchNextItem" -> {
                     @SuppressWarnings("unchecked")
