@@ -21,6 +21,7 @@ import 'dart:async';
 import 'package:arclauncher/database.dart';
 import 'package:arclauncher/flauncher_channel.dart';
 import 'package:arclauncher/providers/apps_service.dart';
+import 'package:arclauncher/providers/clock_service.dart';
 import 'package:arclauncher/providers/launcher_state.dart';
 import 'package:arclauncher/providers/network_service.dart';
 import 'package:arclauncher/providers/settings_service.dart';
@@ -42,8 +43,12 @@ Future<void> main() async {
   final fLauncherChannel = FLauncherChannel();
   final fLauncherDatabase = FLauncherDatabase(connect());
 
+  final clockService = ClockService();
+  FLauncherChannel.setClockChangedHandler(clockService.refresh);
+
   runApp(MultiProvider(
       providers: [
+        ChangeNotifierProvider.value(value: clockService),
         ChangeNotifierProvider(
             create: (_) => SettingsService(sharedPreferences),
             lazy: false),

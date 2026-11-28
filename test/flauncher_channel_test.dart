@@ -45,6 +45,49 @@ void main() {
     FLauncherChannel.setHomePressedHandler(null);
   });
 
+  test("clockChanged dispatches to the registered handler", () async {
+    var changes = 0;
+    FLauncherChannel.setClockChangedHandler(() => changes++);
+    final reply = Completer<ByteData?>();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .handlePlatformMessage(
+      'me.efesser.flauncher/method',
+      const StandardMethodCodec().encodeMethodCall(
+        const MethodCall('clockChanged'),
+      ),
+      reply.complete,
+    );
+    expect(await reply.future, isNotNull);
+    expect(changes, 1);
+    FLauncherChannel.setClockChangedHandler(null);
+  });
+
+  test("homePressed and clockChanged dispatch together", () async {
+    var presses = 0;
+    var changes = 0;
+    FLauncherChannel.setHomePressedHandler(() => presses++);
+    FLauncherChannel.setClockChangedHandler(() => changes++);
+
+    Future<void> send(String method) async {
+      final reply = Completer<ByteData?>();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .handlePlatformMessage(
+        'me.efesser.flauncher/method',
+        const StandardMethodCodec().encodeMethodCall(MethodCall(method)),
+        reply.complete,
+      );
+      expect(await reply.future, isNotNull);
+    }
+
+    await send('homePressed');
+    await send('clockChanged');
+    expect(presses, 1);
+    expect(changes, 1);
+
+    FLauncherChannel.setHomePressedHandler(null);
+    FLauncherChannel.setClockChangedHandler(null);
+  });
+
   test("getApplications", () async {
     final channel = MethodChannel('me.efesser.flauncher/method');
     channel.setMockMethodCallHandler((call) async {

@@ -18,8 +18,10 @@
 
 package com.omeda.arc;
 
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.*;
 import android.graphics.Bitmap;
@@ -31,6 +33,7 @@ import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
@@ -120,9 +123,31 @@ public class MainActivity extends FlutterActivity {
         }
     }
 
+    // System clock changes (NTP sync after boot, manual set, timezone change)
+    // must repaint the clock within a frame, not on the next minute tick.
+    private BroadcastReceiver clockChangeReceiver;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        clockChangeReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (methodChannel != null) {
+                    methodChannel.invokeMethod("clockChanged", null);
+                }
+            }
+        };
+        IntentFilter clockFilter = new IntentFilter();
+        clockFilter.addAction(Intent.ACTION_TIME_CHANGED);
+        clockFilter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
+        registerReceiver(clockChangeReceiver, clockFilter);
+    }
+
     @Override
     protected void onDestroy() {
         imageExecutor.shutdown();
+        unregisterReceiver(clockChangeReceiver);
         super.onDestroy();
     }
 

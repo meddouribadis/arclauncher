@@ -16,11 +16,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import 'dart:async';
 import 'dart:io';
 
+import 'package:arclauncher/providers/clock_service.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
 import 'animated_character.dart';
 
@@ -44,16 +45,20 @@ class DateTimeWidget extends StatefulWidget {
 
 class _DateTimeWidgetState extends State<DateTimeWidget> {
   late DateFormat _dateFormat;
-  late DateTime   _now;
-  late Timer      _timer;
+  late Duration _interval;
+  late ClockService _clock;
+  late DateTime _now;
 
   @override
   void initState() {
     super.initState();
 
     _dateFormat = DateFormat(widget._dateTimeFormatString, Platform.localeName);
-    _now = DateTime.now();
-    _timer = Timer.periodic(widget.updateInterval ?? _defaultInterval(), (_) => _refreshTime());
+    _interval = widget.updateInterval ?? _defaultInterval();
+    _clock = context.read<ClockService>();
+    _now = _clock.now;
+    _clock.subscribe(_interval);
+    _clock.addListener(_onClockChanged);
   }
 
   /// Returns 1-second interval if format contains seconds, otherwise 1-minute.
@@ -67,20 +72,32 @@ class _DateTimeWidgetState extends State<DateTimeWidget> {
   @override
   void didUpdateWidget(DateTimeWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    
+
     // Update format if it changed
     if (oldWidget._dateTimeFormatString != widget._dateTimeFormatString) {
       _dateFormat = DateFormat(widget._dateTimeFormatString, Platform.localeName);
       setState(() {
-        _now = DateTime.now();
+        _now = _clock.now;
       });
+    }
+    if (oldWidget.updateInterval != widget.updateInterval) {
+      _clock.unsubscribe(_interval);
+      _interval = widget.updateInterval ?? _defaultInterval();
+      _clock.subscribe(_interval);
     }
   }
 
   @override
   void dispose() {
-    _timer.cancel();
+    _clock.unsubscribe(_interval);
+    _clock.removeListener(_onClockChanged);
     super.dispose();
+  }
+
+  void _onClockChanged() {
+    setState(() {
+      _now = _clock.now;
+    });
   }
 
   @override
@@ -95,11 +112,5 @@ class _DateTimeWidgetState extends State<DateTimeWidget> {
     }
     
     return Text(formattedText, style: widget.textStyle);
-  }
-
-  void _refreshTime() {
-    setState(() {
-      _now = DateTime.now();
-    });
   }
 }
