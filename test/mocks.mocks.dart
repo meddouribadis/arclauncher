@@ -826,6 +826,16 @@ class MockWallpaperService extends _i1.Mock implements _i14.WallpaperService {
       ) as _i9.Future<void>);
 
   @override
+  bool isDayTime(DateTime? now) => (super.noSuchMethod(
+        Invocation.method(
+          #isDayTime,
+          [now],
+        ),
+        returnValue: false,
+        returnValueForMissingStub: false,
+      ) as bool);
+
+  @override
   _i9.Future<void> pickWallpaper(_i15.File? sourceFile) => (super.noSuchMethod(
         Invocation.method(
           #pickWallpaper,
@@ -1927,6 +1937,20 @@ class MockSettingsService extends _i1.Mock implements _i18.SettingsService {
       ) as bool);
 
   @override
+  int get timeBasedDayStartHour => (super.noSuchMethod(
+        Invocation.getter(#timeBasedDayStartHour),
+        returnValue: 0,
+        returnValueForMissingStub: 0,
+      ) as int);
+
+  @override
+  int get timeBasedNightStartHour => (super.noSuchMethod(
+        Invocation.getter(#timeBasedNightStartHour),
+        returnValue: 0,
+        returnValueForMissingStub: 0,
+      ) as int);
+
+  @override
   String get unsplashAccessKey => (super.noSuchMethod(
         Invocation.getter(#unsplashAccessKey),
         returnValue: _i19.dummyValue<String>(
@@ -2365,6 +2389,27 @@ class MockSettingsService extends _i1.Mock implements _i18.SettingsService {
         Invocation.method(
           #setTimeBasedWallpaperEnabled,
           [enabled],
+        ),
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
+
+  @override
+  _i9.Future<void> setTimeBasedDayStartHour(int? value) => (super.noSuchMethod(
+        Invocation.method(
+          #setTimeBasedDayStartHour,
+          [value],
+        ),
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
+
+  @override
+  _i9.Future<void> setTimeBasedNightStartHour(int? value) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #setTimeBasedNightStartHour,
+          [value],
         ),
         returnValue: _i9.Future<void>.value(),
         returnValueForMissingStub: _i9.Future<void>.value(),

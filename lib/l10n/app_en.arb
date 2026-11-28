@@ -152,6 +152,8 @@
     "uninstall": "Uninstall",
     "wallpaper": "Wallpaper",
     "withEllipsisAddTo": "Add to...",
+    "dayStartsAt": "Day starts at",
+    "nightStartsAt": "Night starts at",
     "timeBasedWallpaper": "Time based wallpaper",
     "unsplashSlideshow": "Unsplash slideshow",
     "unsplashEnable": "Show Unsplash photos",

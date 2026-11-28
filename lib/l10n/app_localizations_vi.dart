@@ -319,6 +319,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get withEllipsisAddTo => 'Thêm vào...';
 
   @override
+  String get dayStartsAt => 'Bắt đầu ban ngày lúc';
+
+  @override
+  String get nightStartsAt => 'Bắt đầu ban đêm lúc';
+
+  @override
   String get timeBasedWallpaper => 'Đổi hình nền theo thời gian';
 
   @override

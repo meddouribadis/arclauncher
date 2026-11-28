@@ -313,6 +313,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get withEllipsisAddTo => '添加到...';
 
   @override
+  String get dayStartsAt => '白天开始时间';
+
+  @override
+  String get nightStartsAt => '夜晚开始时间';
+
+  @override
   String get timeBasedWallpaper => '定时壁纸';
 
   @override

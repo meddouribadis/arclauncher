@@ -27,6 +27,7 @@ import 'package:arclauncher/widgets/settings/launcher_section_panel_page.dart';
 import 'package:arclauncher/widgets/settings/settings_panel_page.dart';
 import 'package:arclauncher/widgets/settings/status_bar_panel_page.dart';
 import 'package:arclauncher/widgets/settings/wallpaper_panel_page.dart';
+import 'package:arclauncher/widgets/settings/wallpaper_hour_page.dart';
 import 'package:arclauncher/widgets/settings/wifi_usage_period_page.dart';
 import 'package:arclauncher/widgets/settings/back_button_action_page.dart';
 import 'package:arclauncher/widgets/settings/date_time_format_page.dart';
@@ -91,6 +92,10 @@ class _SettingsPanelState extends State<SettingsPanel> {
                       return _FastPageRoute(builder: (_) => InterfaceSettingsPage());
                     case WallpaperPanelPage.routeName:
                       return _FastPageRoute(builder: (_) => WallpaperPanelPage());
+                    case WallpaperHourPage.routeName:
+                      return _FastPageRoute(
+                        builder: (_) => WallpaperHourPage(section: settings.arguments as WallpaperDayNight),
+                      );
                     case StatusBarPanelPage.routeName:
                       return _FastPageRoute(builder: (_) => StatusBarPanelPage());
                     case GradientPanelPage.routeName:

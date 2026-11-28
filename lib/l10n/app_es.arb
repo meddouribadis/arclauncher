@@ -152,6 +152,8 @@
     "uninstall": "Desinstalar",
     "wallpaper": "Fondo de pantalla",
     "withEllipsisAddTo": "Añadir a...",
+    "dayStartsAt": "Comienza el día a las",
+    "nightStartsAt": "Comienza la noche a las",
     "timeBasedWallpaper": "Fondo de pantalla según la hora",
     "unsplashSlideshow": "Presentación de Unsplash",
     "unsplashEnable": "Mostrar fotos de Unsplash",

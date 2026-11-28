@@ -680,6 +680,18 @@ abstract class AppLocalizations {
   /// **'Add to...'**
   String get withEllipsisAddTo;
 
+  /// No description provided for @dayStartsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Day starts at'**
+  String get dayStartsAt;
+
+  /// No description provided for @nightStartsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Night starts at'**
+  String get nightStartsAt;
+
   /// No description provided for @timeBasedWallpaper.
   ///
   /// In en, this message translates to:

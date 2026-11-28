@@ -313,6 +313,22 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Hour at which the day wallpaper takes over; the night wallpaper follows
+  /// [timeBasedNightStartHour]. Defaults keep the historical 06:00-18:00 split.
+  int get timeBasedDayStartHour => _sharedPreferences.getInt("time_based_day_start_hour") ?? 6;
+
+  int get timeBasedNightStartHour => _sharedPreferences.getInt("time_based_night_start_hour") ?? 18;
+
+  Future<void> setTimeBasedDayStartHour(int value) async {
+    await _sharedPreferences.setInt("time_based_day_start_hour", value);
+    notifyListeners();
+  }
+
+  Future<void> setTimeBasedNightStartHour(int value) async {
+    await _sharedPreferences.setInt("time_based_night_start_hour", value);
+    notifyListeners();
+  }
+
   /// Each user brings their own Unsplash API access key (Demo apps are limited to 50 requests/hour).
   String get unsplashAccessKey => _sharedPreferences.getString("unsplash_access_key") ?? "";
 

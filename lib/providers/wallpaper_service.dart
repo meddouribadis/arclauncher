@@ -96,7 +96,12 @@ class WallpaperService extends ChangeNotifier {
     _init();
   }
 
-  bool _lastTimeBasedEnabled = false;
+  (bool, int, int) _lastTimeBasedConfig = (false, 6, 18);
+  (bool, int, int) get _timeBasedConfig => (
+    _settingsService.timeBasedWallpaperEnabled,
+    _settingsService.timeBasedDayStartHour,
+    _settingsService.timeBasedNightStartHour,
+  );
   // Slideshow settings that require restarting its timer when they change.
   (bool, int) _lastSlideshowConfig = (false, 0);
   (bool, int) get _slideshowConfig =>
@@ -111,9 +116,8 @@ class WallpaperService extends ChangeNotifier {
   );
 
   void _onSettingsChanged() {
-    final enabled = _settingsService.timeBasedWallpaperEnabled;
-    if (enabled != _lastTimeBasedEnabled) {
-      _lastTimeBasedEnabled = enabled;
+    if (_timeBasedConfig != _lastTimeBasedConfig) {
+      _lastTimeBasedConfig = _timeBasedConfig;
       _updateTimerState();
       _updateWallpaper();
     }
@@ -160,7 +164,7 @@ class WallpaperService extends ChangeNotifier {
     _redditFile = newestCachedImage(_redditSlideshow.cacheDir);
     _initialized = true;
 
-    _lastTimeBasedEnabled = _settingsService.timeBasedWallpaperEnabled;
+    _lastTimeBasedConfig = _timeBasedConfig;
     _lastSlideshowConfig = _slideshowConfig;
     _lastRedditConfig = _redditConfig;
     _updateWallpaper();
@@ -183,9 +187,7 @@ class WallpaperService extends ChangeNotifier {
   }
 
   Future<void> _advanceSlideshow() async {
-    final hour = DateTime.now().hour;
-    // Same 6h-18h day/night split as the time-based wallpaper.
-    final isDay = hour >= 6 && hour < 18;
+    final isDay = isDayTime(DateTime.now());
     final result = await _slideshow.next(
       isDay
           ? pickSlideshowFilter(_settingsService.unsplashDaySources, defaultDaySlideshowSources, _random)
@@ -241,8 +243,7 @@ class WallpaperService extends ChangeNotifier {
     if (_settingsService.redditWallpaperEnabled) return null;
     if (_settingsService.unsplashSlideshowEnabled) return null;
 
-    final now = DateTime.now();
-    final isDay = now.hour >= 6 && now.hour < 18;
+    final isDay = isDayTime(DateTime.now());
     final enabled = _settingsService.timeBasedWallpaperEnabled;
 
     if (enabled) {
@@ -263,9 +264,25 @@ class WallpaperService extends ChangeNotifier {
 
   bool get isInitialized => _initialized;
 
+  /// Whether [now] falls in the day half of the time-based wallpaper split,
+  /// driven by the user-configured start hours. Supports inverted ranges
+  /// (day start after night start) by wrapping around midnight.
+  bool isDayTime(DateTime now) {
+    final hour = now.hour;
+    final dayStart = _settingsService.timeBasedDayStartHour;
+    final nightStart = _settingsService.timeBasedNightStartHour;
+    if (dayStart == nightStart) {
+      // Degenerate range: keep the literal "day starts at" semantics.
+      return hour >= dayStart;
+    }
+    if (dayStart < nightStart) {
+      return hour >= dayStart && hour < nightStart;
+    }
+    return hour >= dayStart || hour < nightStart;
+  }
+
   void _updateWallpaper({bool force = false}) {
-    final now = DateTime.now();
-    final isDay = now.hour >= 6 && now.hour < 18;
+    final isDay = isDayTime(DateTime.now());
     final enabled = _settingsService.timeBasedWallpaperEnabled;
 
     final videoFile = _resolveActiveVideoFile();
