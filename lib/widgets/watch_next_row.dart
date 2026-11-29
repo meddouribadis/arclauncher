@@ -18,7 +18,6 @@
 
 import 'package:arclauncher/models/watch_next_item.dart';
 import 'package:arclauncher/actions.dart';
-import 'package:arclauncher/providers/apps_service.dart';
 import 'package:arclauncher/providers/settings_service.dart';
 import 'package:arclauncher/providers/watch_next_service.dart';
 import 'package:arclauncher/widgets/app_card.dart';
