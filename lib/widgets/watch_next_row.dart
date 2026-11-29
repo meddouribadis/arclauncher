@@ -18,6 +18,7 @@
 
 import 'package:arclauncher/models/watch_next_item.dart';
 import 'package:arclauncher/actions.dart';
+import 'package:arclauncher/providers/apps_service.dart';
 import 'package:arclauncher/providers/settings_service.dart';
 import 'package:arclauncher/providers/watch_next_service.dart';
 import 'package:arclauncher/widgets/app_card.dart';
@@ -38,10 +39,10 @@ void _playFocusSound(BuildContext context) {
   }
 }
 
-const double _kWatchNextItemWidth = 360;
-const double _kWatchNextItemHeight = 200;
+const double _kWatchNextItemWidth = 320;
+const double _kWatchNextItemHeight = 180;
 const double _kWatchNextItemSpacing = 24;
-const double _kWatchNextRowVerticalSlack = 8;
+const double _kWatchNextRowVerticalPadding = 16;
 const double _kWatchNextHorizontalPadding =
     kLauncherSectionHorizontalPadding + kAppCardHorizontalPadding;
 
@@ -319,11 +320,14 @@ class _WatchNextCleanRowState extends State<_WatchNextCleanRow> {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: _kWatchNextItemHeight + 24 + _kWatchNextRowVerticalSlack,
+      height: _kWatchNextItemHeight + 2 * _kWatchNextRowVerticalPadding,
       child: ListView.builder(
         controller: _scrollController,
         scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.symmetric(horizontal: _kWatchNextHorizontalPadding, vertical: 12),
+        padding: const EdgeInsets.symmetric(
+          horizontal: _kWatchNextHorizontalPadding,
+          vertical: _kWatchNextRowVerticalPadding,
+        ),
         itemExtent: _kWatchNextItemWidth + _kWatchNextItemSpacing,
         addSemanticIndexes: false,
         addRepaintBoundaries: true,
@@ -478,7 +482,8 @@ class _WatchNextCardState extends State<_WatchNextCard> {
                 curve: Curves.easeOutCubic,
                 child: Card(
                   margin: EdgeInsets.zero,
-                  elevation: _isHovered ? 6 : 2,
+                  color: Colors.transparent,
+                  elevation: 0,
                   clipBehavior: Clip.antiAlias,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
@@ -508,7 +513,6 @@ class _WatchNextCardState extends State<_WatchNextCard> {
                               child: const SizedBox.expand(),
                             ),
                           ),
-                        if (!_isHovered) const IgnorePointer(child: ColoredBox(color: Color(0x1A000000))),
                       ],
                     ),
                   ),
@@ -523,23 +527,22 @@ class _WatchNextCardState extends State<_WatchNextCard> {
 
   Widget _buildPoster(Uint8List? posterData, bool posterLoadFailed) {
     if (posterData != null) {
-      return Image.memory(
-        posterData,
-        fit: BoxFit.cover,
-        width: _kWatchNextItemWidth,
-        height: _kWatchNextItemHeight,
-        cacheWidth: _kWatchNextItemWidth.toInt(),
-        cacheHeight: _kWatchNextItemHeight.toInt(),
-        filterQuality: FilterQuality.low,
+      final scale = MediaQuery.devicePixelRatioOf(context).clamp(1.0, 2.0);
+      return Image(
+        image: ResizeImage(
+          MemoryImage(posterData),
+          width: (_kWatchNextItemWidth * scale).round(),
+          height: (_kWatchNextItemHeight * scale).round(),
+          policy: ResizeImagePolicy.fit,
+        ),
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium,
       );
     }
 
-    return Container(
-      color: Colors.grey.shade800,
-      child: widget.item.posterUri != null && !posterLoadFailed
-          ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
-          : _buildFallbackWidget(),
-    );
+    return widget.item.posterUri != null && !posterLoadFailed
+        ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+        : _buildFallbackWidget();
   }
 
   Widget _buildFallbackWidget() {
@@ -590,17 +593,7 @@ class _WatchNextCardState extends State<_WatchNextCard> {
   Widget _buildCardLabels({required bool showDescription}) {
     final localizations = AppLocalizations.of(context)!;
 
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Colors.black.withOpacity(0.0),
-            Colors.black.withOpacity(_isHovered ? 0.7 : 0.55),
-          ],
-        ),
-      ),
+    return Padding(
       padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -612,6 +605,7 @@ class _WatchNextCardState extends State<_WatchNextCard> {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: Colors.white,
+              shadows: [Shadow(color: Colors.black, blurRadius: 5)],
               fontSize: 12,
               fontWeight: FontWeight.bold,
             ),
@@ -621,8 +615,9 @@ class _WatchNextCardState extends State<_WatchNextCard> {
             localizations.watchNextSectionTitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.8),
+            style: const TextStyle(
+              color: Colors.white,
+              shadows: [Shadow(color: Colors.black, blurRadius: 5)],
               fontSize: 10,
             ),
           ),
@@ -633,8 +628,9 @@ class _WatchNextCardState extends State<_WatchNextCard> {
                 widget.item.description!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: Colors.white.withOpacity(0.8),
+                style: const TextStyle(
+                  color: Colors.white,
+                  shadows: [Shadow(color: Colors.black, blurRadius: 5)],
                   fontSize: 10,
                 ),
               ),

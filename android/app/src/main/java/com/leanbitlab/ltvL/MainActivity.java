@@ -35,8 +35,13 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.util.Log;
 import android.util.Pair;
 import android.media.tv.TvContract;
+import android.media.tv.TvInputInfo;
+import android.media.tv.TvInputManager;
+import android.widget.Toast;
+import android.content.ComponentName;
 import android.database.Cursor;
 import android.Manifest;
 
@@ -106,6 +111,11 @@ public class MainActivity extends FlutterActivity {
 
     private final ExecutorService imageExecutor = Executors.newFixedThreadPool(2);
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+    // Hardware TV inputs (HDMI, AV) are listed as pseudo-apps: packageName = prefix + TvInput id.
+    private static final String TV_INPUT_PREFIX = "tvinput:";
+    private static final String TV_INPUT_LOG_TAG = "ArcTvInput";
+    private static final String PASSTHROUGH_URI_PREFIX = "content://android.media.tv/passthrough/";
 
     private MethodChannel methodChannel;
 
@@ -343,7 +353,127 @@ public class MainActivity extends FlutterActivity {
             }
         }
 
+        applications.addAll(buildTvInputApps());
+
         return applications;
+    }
+
+    private TvInputManager tvInputManager() {
+        return (TvInputManager) getSystemService(Context.TV_INPUT_SERVICE);
+    }
+
+    private TvInputInfo findTvInput(String packageName) {
+        TvInputManager manager = tvInputManager();
+        if (manager == null || packageName == null || !packageName.startsWith(TV_INPUT_PREFIX)) {
+            return null;
+        }
+        String inputId = packageName.substring(TV_INPUT_PREFIX.length());
+        for (TvInputInfo info : manager.getTvInputList()) {
+            if (info.getId().equals(inputId) && info.getParentId() == null) {
+                return info;
+            }
+        }
+        return null;
+    }
+
+    // Passthrough inputs (HDMI, AV) that have a handler for their VIEW intent; no handler means no tile.
+    // Child inputs (parentId set) never get a tile; findTvInput hides them too, so stale records are purged.
+    private List<Map<String, Serializable>> buildTvInputApps() {
+        List<Map<String, Serializable>> inputs = new ArrayList<>();
+        TvInputManager manager = tvInputManager();
+        if (manager == null) {
+            return inputs;
+        }
+
+        for (TvInputInfo info : manager.getTvInputList()) {
+            if (!info.isPassthroughInput() || info.isHidden(this)) {
+                continue;
+            }
+            // HDMI-CEC devices are children of the port, which already has a tile.
+            if (info.getParentId() != null) {
+                Log.i(TV_INPUT_LOG_TAG, "drop " + info.getId() + ": child of " + info.getParentId());
+                continue;
+            }
+            Uri uri = TvContract.buildChannelUriForPassthroughInput(info.getId());
+            if (buildTvInputIntent(uri, info.getId()) == null) {
+                continue;
+            }
+
+            CharSequence label = info.loadCustomLabel(this);
+            if (label == null || label.length() == 0) {
+                label = info.loadLabel(this);
+            }
+
+            Map<String, Serializable> appMap = new HashMap<>();
+            appMap.put("name", label == null ? info.getId() : label.toString());
+            appMap.put("packageName", TV_INPUT_PREFIX + info.getId());
+            appMap.put("version", "");
+            appMap.put("sideloaded", false);
+            appMap.put("action", uri.toString());
+            inputs.add(appMap);
+        }
+        return inputs;
+    }
+
+    // A passthrough URI must go to the passthrough handler. The same-package *.TvPlaybackActivity (handler of
+    // channel URIs) only looks the URI up among its broadcast channels, finds nothing and plays the last
+    // channel instead. The explicit component keeps other
+    // handlers of the same URI (file managers) out. The VIEW intent carries an explicit type: PackageManager
+    // takes it from the TvProvider, which is invisible to us on Android 11 without a <queries> provider
+    // entry, and an untyped content URI then matches nothing. Every reason to drop an input is logged.
+    private Intent buildTvInputIntent(Uri passthroughUri, String inputId) {
+        PackageManager packageManager = getPackageManager();
+        Intent intent = new Intent(Intent.ACTION_VIEW);
+        intent.setDataAndType(passthroughUri, TvContract.Channels.CONTENT_ITEM_TYPE);
+        List<ResolveInfo> handlers = packageManager.queryIntentActivities(intent, 0);
+        if (handlers.isEmpty()) {
+            Log.i(TV_INPUT_LOG_TAG, "drop " + inputId + ": no handler for " + passthroughUri);
+            return null;
+        }
+
+        // The TV app is the handler whose package also handles channel URIs.
+        Intent channelIntent = new Intent(Intent.ACTION_VIEW);
+        channelIntent.setDataAndType(TvContract.buildChannelUri(0), TvContract.Channels.CONTENT_ITEM_TYPE);
+        List<ResolveInfo> channelHandlers = packageManager.queryIntentActivities(channelIntent, 0);
+        for (ResolveInfo handler : handlers) {
+            for (ResolveInfo channelHandler : channelHandlers) {
+                if (handler.activityInfo.packageName.equals(channelHandler.activityInfo.packageName)) {
+                    ActivityInfo target = handler.activityInfo;
+                    intent.setComponent(new ComponentName(target.packageName, target.name));
+                    Log.i(TV_INPUT_LOG_TAG, "keep " + inputId + ": " + target.name);
+                    return intent;
+                }
+            }
+        }
+        Log.i(TV_INPUT_LOG_TAG, "keep " + inputId + ": implicit VIEW, no handler shares a package with channel handlers ("
+                + handlers.size() + " handlers, " + channelHandlers.size() + " channel handlers)");
+        return intent;
+    }
+
+    // Without a signal the vendor's input player crashes (NPE in onVideoUnavailable), so an input that is
+    // not INPUT_STATE_CONNECTED is not launched: the user gets a toast instead of a FATAL in the TV app.
+    private boolean launchTvInput(String passthroughUri, String inputId) {
+        TvInputManager manager = tvInputManager();
+        if (manager == null) {
+            return false;
+        }
+        int state = manager.getInputState(inputId);
+        Intent intent = buildTvInputIntent(Uri.parse(passthroughUri), inputId);
+        if (intent == null) {
+            return false;
+        }
+        if (state != TvInputManager.INPUT_STATE_CONNECTED) {
+            Log.i(TV_INPUT_LOG_TAG, "skip " + inputId + ": state " + state + " (not connected)");
+            TvInputInfo info = findTvInput(TV_INPUT_PREFIX + inputId);
+            CharSequence label = info == null ? null : info.loadCustomLabel(this);
+            if (label == null || label.length() == 0) {
+                label = info == null ? inputId : info.loadLabel(this);
+            }
+            Toast.makeText(this, getString(R.string.tv_input_no_signal, label), Toast.LENGTH_LONG).show();
+            return true;
+        }
+        Log.i(TV_INPUT_LOG_TAG, "launch " + inputId + ": state connected, " + intent.getComponent());
+        return tryStartActivity(intent);
     }
 
     public Map<String, Serializable> getApplication(String packageName) {
@@ -366,7 +496,41 @@ public class MainActivity extends FlutterActivity {
         return map;
     }
 
+    // tvinput tiles get our own glyph by input type instead of the vendor input-service icon.
+    private int tvInputIconRes(TvInputInfo input) {
+        if (input == null) {
+            return R.drawable.ic_tvinput_fallback;
+        }
+        switch (input.getType()) {
+            case TvInputInfo.TYPE_HDMI:
+                return R.drawable.ic_tvinput_hdmi;
+            case TvInputInfo.TYPE_TUNER:
+                return R.drawable.ic_tvinput_antenna;
+            case TvInputInfo.TYPE_COMPOSITE:
+                return R.drawable.ic_tvinput_av;
+            case TvInputInfo.TYPE_COMPONENT:
+                return R.drawable.ic_tvinput_component;
+            case 11: // TvInputInfo.TYPE_DISPLAYPORT (constant exists since API 33)
+                return R.drawable.ic_tvinput_displayport;
+            default:
+                return R.drawable.ic_tvinput_fallback;
+        }
+    }
+
+    // Icon overrides by package name: data, not logic — one line per package.
+    private static final Map<String, Integer> ICON_PACKAGE_OVERRIDES = Map.of(
+            "mediatek.factorymenu.ui", R.drawable.ic_factory_menu);
+
+    private byte[] bundledIconBytes(int resId) {
+        Drawable drawable = getDrawable(resId);
+        return drawable == null ? new byte[0] : drawableToByteArray(drawable);
+    }
+
     private byte[] getApplicationBanner(String packageName) {
+        if (packageName.startsWith(TV_INPUT_PREFIX)) {
+            // No banner for tvinput tiles: AppCard falls back to the glyph icon.
+            return new byte[0];
+        }
         byte[] imageBytes = new byte[0];
 
         PackageManager packageManager = getPackageManager();
@@ -390,6 +554,13 @@ public class MainActivity extends FlutterActivity {
     }
 
     private byte[] getApplicationIcon(String packageName) {
+        if (packageName.startsWith(TV_INPUT_PREFIX)) {
+            return bundledIconBytes(tvInputIconRes(findTvInput(packageName)));
+        }
+        Integer overrideRes = ICON_PACKAGE_OVERRIDES.get(packageName);
+        if (overrideRes != null) {
+            return bundledIconBytes(overrideRes);
+        }
         byte[] imageBytes = new byte[0];
 
         PackageManager packageManager = getPackageManager();
@@ -407,6 +578,10 @@ public class MainActivity extends FlutterActivity {
     }
 
     private boolean applicationExists(String packageName) {
+        if (packageName.startsWith(TV_INPUT_PREFIX)) {
+            return findTvInput(packageName) != null;
+        }
+
         int flags;
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -466,6 +641,9 @@ public class MainActivity extends FlutterActivity {
     }
 
     private boolean launchActivityFromAction(String action) {
+        if (action.startsWith(PASSTHROUGH_URI_PREFIX)) {
+            return launchTvInput(action, Uri.parse(action).getLastPathSegment());
+        }
         return tryStartActivity(new Intent(action));
     }
 

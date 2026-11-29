@@ -26,6 +26,7 @@ import 'package:arclauncher/actions.dart';
 import 'package:arclauncher/custom_traversal_policy.dart';
 import 'package:arclauncher/flauncher_channel.dart';
 import 'package:arclauncher/providers/apps_service.dart';
+import 'package:arclauncher/providers/network_service.dart';
 import 'package:arclauncher/providers/launcher_state.dart';
 import 'package:arclauncher/providers/settings_service.dart';
 import 'package:arclauncher/providers/wallpaper_service.dart';
@@ -53,6 +54,8 @@ const _kDockOuterPadding = EdgeInsets.only(
   top: 10,
   bottom: 16,
 );
+
+const double _dockBlurSigma = 2;
 
 class FLauncher extends StatefulWidget {
   const FLauncher({super.key});
@@ -88,6 +91,7 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       context.read<WatchNextService>().refreshPermissionAndItems();
+      context.read<NetworkService>().refreshPermissionAndUsage();
     }
   }
 
@@ -626,8 +630,8 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
         padding: const EdgeInsets.symmetric(vertical: 5),
         decoration: BoxDecoration(
           color: darkBackground
-              ? Colors.black.withValues(alpha: 0.35)
-              : (isBigPicture ? Colors.white.withValues(alpha: 0.16) : Colors.white.withValues(alpha: 0.1)),
+              ? Colors.black.withValues(alpha: 0.11)
+              : (isBigPicture ? Colors.white.withValues(alpha: 0.10) : Colors.white.withValues(alpha: 0.06)),
           borderRadius: borderRadius,
         ),
         child: CategoryCleanRow(
@@ -659,7 +663,7 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
                   builder: (_, child) {
                     final dockBlur = _heroBackdropBaker.textures?.dockBlur;
                     return CachedBlurBackdrop(
-                      sigma: 5,
+                      sigma: _dockBlurSigma,
                       prebakedBlur: dockBlur,
                       child: child!,
                     );
@@ -987,7 +991,7 @@ class _HeroBackdropBaker extends ChangeNotifier {
     final heroImage = heroPicture.toImageSync(pxSize.width.toInt(), pxSize.height.toInt());
     heroPicture.dispose();
 
-    // 2. Dock blur snapshot (960x540, sigma 5)
+    // 2. Dock blur snapshot (960x540)
     final double targetWidth = min(size.width * dpr, 960.0);
     final double targetHeight = min(size.height * dpr, 540.0);
     final pxWidth = targetWidth.round();
@@ -999,8 +1003,8 @@ class _HeroBackdropBaker extends ChangeNotifier {
     final dockCanvas = Canvas(dockRecorder);
     final dockPaint = Paint()
       ..imageFilter = ui.ImageFilter.blur(
-        sigmaX: 5.0 * scaleFactor,
-        sigmaY: 5.0 * scaleFactor,
+        sigmaX: _dockBlurSigma * scaleFactor,
+        sigmaY: _dockBlurSigma * scaleFactor,
         tileMode: TileMode.clamp,
       );
     dockCanvas.saveLayer(blurRect, dockPaint);

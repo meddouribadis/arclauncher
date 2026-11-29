@@ -51,8 +51,13 @@
             <action android:name="android.intent.action.GET_CONTENT" />
         </intent>
         <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:host="android.media.tv" android:mimeType="*/*" />
+        </intent>
+        <intent>
             <action android:name="android.intent.action.OPEN_DOCUMENT" />
         </intent>
+        <provider android:authorities="android.media.tv" />
     </queries>
 
     <application
