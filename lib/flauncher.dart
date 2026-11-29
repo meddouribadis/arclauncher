@@ -56,6 +56,9 @@ const _kDockOuterPadding = EdgeInsets.only(
 );
 
 const double _dockBlurSigma = 2;
+const double _dockInnerVerticalPadding = 5;
+const double _categoryTitleVerticalPadding = 8;
+const double _homeCategoryTitleVisibleFraction = 0.6;
 
 class FLauncher extends StatefulWidget {
   const FLauncher({super.key});
@@ -300,7 +303,50 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
 
     if (favoriteApps.isEmpty && otherSections.isEmpty) return _emptyState(context);
 
-    final watchNextSpace = watchNextBigPicture ? 385 : 410;
+    final media = MediaQuery.of(context);
+    final viewportHeight = media.size.height - media.padding.top - kToolbarHeight;
+    final hasWatchNextCards = context.select<WatchNextService, bool>(
+      (service) => service.hasPermission && service.items.isNotEmpty,
+    );
+    final showCategoryTitles = context.select<SettingsService, bool>(
+      (service) => service.showCategoryTitles,
+    );
+    var reservedHeight = reserveWatchNextSpace
+        ? (watchNextBigPicture ? 385.0 : 410.0)
+        : 150.0;
+    if (favoriteApps.isNotEmpty &&
+        (!reserveWatchNextSpace || (hasWatchNextCards && !watchNextBigPicture))) {
+      final dockHeight =
+          appCardRowExtentFromContentWidth(
+            max(0.0, media.size.width - _kDockOuterPadding.horizontal),
+          ) +
+          (showAppNames ? kAppNameLabelHeight : 0) +
+          _kDockOuterPadding.vertical +
+          2 * _dockInnerVerticalPadding;
+      reservedHeight = dockHeight +
+          (reserveWatchNextSpace ? kWatchNextCleanSectionHeight : 0);
+      for (final section in otherSections) {
+        if (section is LauncherSpacer) {
+          reservedHeight += section.height.toDouble();
+        } else if (section is Category && section.applications.isNotEmpty) {
+          if (showCategoryTitles) {
+            final title = TextPainter(
+              text: TextSpan(
+                text: section.name,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              textDirection: Directionality.of(context),
+              textScaler: media.textScaler,
+              maxLines: 1,
+            )..layout();
+            reservedHeight += _categoryTitleVerticalPadding +
+                title.height * _homeCategoryTitleVisibleFraction;
+            title.dispose();
+          }
+          break;
+        }
+      }
+    }
 
     return CustomScrollView(
       controller: _scrollController,
@@ -308,13 +354,7 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
         if (favoriteApps.isNotEmpty || showWatchNextSection) ...[
           SliverToBoxAdapter(
             child: SizedBox(
-              height: max(
-                0.0,
-                MediaQuery.of(context).size.height -
-                    MediaQuery.of(context).padding.top -
-                    kToolbarHeight -
-                    (reserveWatchNextSpace ? watchNextSpace : 150),
-              ),
+              height: max(0.0, viewportHeight - reservedHeight),
             ),
           ),
           if (showWatchNextSection)
@@ -399,7 +439,11 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
             builder: (context, showTitle, _) {
               if (showTitle) {
                 return Padding(
-                  padding: const EdgeInsets.only(left: 40, bottom: 8, top: 8),
+                  padding: const EdgeInsets.only(
+                    left: 40,
+                    bottom: _categoryTitleVerticalPadding,
+                    top: _categoryTitleVerticalPadding,
+                  ),
                   child: Text(
                     category.name,
                     style: Theme.of(context).textTheme.titleLarge!.copyWith(
@@ -627,7 +671,9 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
     final content = CustomPaint(
       foregroundPainter: const DockContourPainter(radius: dockBorderRadius, strokeWidth: 1.0),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 5),
+        padding: const EdgeInsets.symmetric(
+          vertical: _dockInnerVerticalPadding,
+        ),
         decoration: BoxDecoration(
           color: darkBackground
               ? Colors.black.withValues(alpha: 0.11)
