@@ -115,7 +115,12 @@ class TestAppsService extends ChangeNotifier implements AppsService {
         name: 'Netflix',
       );
     }
-    return null;
+    const labels = {
+      'org.moonfin.androidtv': 'Moonfin',
+      'com.amazon.amazonvideo.livingroom': 'Prime Video',
+    };
+    final name = labels[packageName];
+    return name == null ? null : fakeApp(packageName: packageName!, name: name);
   }
 
   @override
@@ -132,6 +137,9 @@ void main() {
       WatchNextItem(
         id: 1,
         title: 'Severance',
+        seasonNumber: '2',
+        episodeNumber: '4',
+        episodeTitle: 'Example episode',
         description: 'Mark leads a team of office workers whose memories have been surgically divided.',
         packageName: 'com.netflix.ninja',
         backdropUri: 'https://example.com/severance_backdrop.jpg',
@@ -188,6 +196,7 @@ void main() {
       expect(find.text('Severance'), findsOneWidget);
       expect(find.textContaining('Mark leads a team'), findsOneWidget);
       expect(find.textContaining('NETFLIX'), findsOneWidget);
+      expect(find.textContaining('S2 E4 · Example episode'), findsOneWidget);
       expect(find.text('Resume'), findsOneWidget);
       expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
     });

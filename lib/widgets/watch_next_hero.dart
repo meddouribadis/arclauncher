@@ -82,7 +82,11 @@ class WatchNextHero extends StatelessWidget {
           _HeroInfo(
             sourceBadge: sourceBadge,
             title: activeItem.title,
-            description: activeItem.description?.trim(),
+            description: [
+              if (activeItem.episodeLabel.isNotEmpty) activeItem.episodeLabel,
+              if (activeItem.description?.trim().isNotEmpty ?? false)
+                activeItem.description!.trim(),
+            ].join('\n'),
             progressPercent: activeItem.progressPercent,
           ),
           const SizedBox(height: 14),
