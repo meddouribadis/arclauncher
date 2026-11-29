@@ -21,6 +21,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get alphabetical => 'Theo bảng chữ cái';
 
   @override
+  String get wallpaperDynamicSources => 'Nguồn động';
+
+  @override
+  String get wallpaperSourceActive => 'Đang bật';
+
+  @override
   String get appCardHighlightAnimation => 'Hiệu ứng làm nổi bật ô ứng dụng';
 
   @override

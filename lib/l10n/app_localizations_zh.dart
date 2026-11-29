@@ -21,6 +21,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get alphabetical => '按字母顺序';
 
   @override
+  String get wallpaperDynamicSources => '动态源';
+
+  @override
+  String get wallpaperSourceActive => '使用中';
+
+  @override
   String get appCardHighlightAnimation => '应用卡片高亮动画';
 
   @override

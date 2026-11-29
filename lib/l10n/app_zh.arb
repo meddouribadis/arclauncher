@@ -4,6 +4,8 @@
   "addCategory": "添加分类",
   "addSection": "添加分区",
   "alphabetical": "按字母顺序",
+  "wallpaperDynamicSources": "动态源",
+  "wallpaperSourceActive": "使用中",
   "appCardHighlightAnimation": "应用卡片高亮动画",
   "showFocusBorders": "显示焦点边框",
   "focusBorderThickness": "焦点边框粗细",

@@ -128,6 +128,18 @@ abstract class AppLocalizations {
   /// **'Alphabetical'**
   String get alphabetical;
 
+  /// No description provided for @wallpaperDynamicSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Dynamic sources'**
+  String get wallpaperDynamicSources;
+
+  /// No description provided for @wallpaperSourceActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get wallpaperSourceActive;
+
   /// No description provided for @appCardHighlightAnimation.
   ///
   /// In en, this message translates to:

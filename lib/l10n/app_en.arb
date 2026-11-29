@@ -3,6 +3,8 @@
     "addCategory": "Add category",
     "addSection": "Add section",
     "alphabetical": "Alphabetical",
+    "wallpaperDynamicSources": "Dynamic sources",
+    "wallpaperSourceActive": "Active",
     "appCardHighlightAnimation": "App card highlight animation",
     "showFocusBorders": "Show focus borders",
     "focusBorderThickness": "Focus border thickness",

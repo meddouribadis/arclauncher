@@ -21,6 +21,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get alphabetical => 'Alfabetik';
 
   @override
+  String get wallpaperDynamicSources => 'Dinamik kaynaklar';
+
+  @override
+  String get wallpaperSourceActive => 'Etkin';
+
+  @override
   String get appCardHighlightAnimation => 'Uygulama kartı vurgulama animasyonu';
 
   @override

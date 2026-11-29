@@ -21,6 +21,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alphabetical => 'Alphabetical';
 
   @override
+  String get wallpaperDynamicSources => 'Dynamic sources';
+
+  @override
+  String get wallpaperSourceActive => 'Active';
+
+  @override
   String get appCardHighlightAnimation => 'App card highlight animation';
 
   @override
