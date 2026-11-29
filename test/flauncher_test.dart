@@ -93,16 +93,18 @@ void main() {
     await tester.pumpAndSettle();
     final viewport = tester.getRect(find.byType(CustomScrollView));
     final title = tester.getRect(find.text("Applications"));
-    final app = tester.getRect(findAppCard("me.efesser.flauncher.2"));
     expect((viewport.bottom - title.top) / title.height, closeTo(0.6, 0.05));
-    expect(app.top, greaterThanOrEqualTo(viewport.bottom));
+    final app = findAppCard("me.efesser.flauncher.2");
+    if (app.evaluate().isNotEmpty) {
+      expect(tester.getTopLeft(app).dy, greaterThanOrEqualTo(viewport.bottom));
+    }
 
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -210));
     await tester.pumpAndSettle();
 
     expect(find.text("Applications"), findsOneWidget);
     expect(find.byType(SliverGrid), findsOneWidget);
-    expect(findAppCard("me.efesser.flauncher.2"), findsOneWidget);
+    expect(app.hitTestable(), findsOneWidget);
     expect(findAppCard("me.efesser.flauncher.1"), findsOneWidget);
   });
 
