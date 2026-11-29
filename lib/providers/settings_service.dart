@@ -337,8 +337,27 @@ class SettingsService extends ChangeNotifier {
       await _sharedPreferences.remove("wallpaper_provider_uuid");
     } else {
       await _sharedPreferences.setString("wallpaper_provider_uuid", value);
+      await _disableOtherWallpaperSources(keep: "plugins");
     }
     notifyListeners();
+  }
+
+  /// Dynamic wallpaper sources act as a selector: enabling one disables the
+  /// others, so no background source keeps downloading wallpapers it can
+  /// never display. [keep] is the source being enabled.
+  Future<void> _disableOtherWallpaperSources({required String keep}) async {
+    if (keep != "unsplash") {
+      await _sharedPreferences.setBool("unsplash_slideshow_enabled", false);
+    }
+    if (keep != "reddit") {
+      await _sharedPreferences.setBool("reddit_wallpaper_enabled", false);
+    }
+    if (keep != "openverse") {
+      await _sharedPreferences.setBool("openverse_slideshow_enabled", false);
+    }
+    if (keep != "plugins") {
+      await _sharedPreferences.remove("wallpaper_provider_uuid");
+    }
   }
 
   /// Each user brings their own Unsplash API access key (Demo apps are limited to 50 requests/hour).
@@ -376,6 +395,9 @@ class SettingsService extends ChangeNotifier {
 
   Future<void> setOpenverseSlideshowEnabled(bool value) async {
     await _sharedPreferences.setBool("openverse_slideshow_enabled", value);
+    if (value) {
+      await _disableOtherWallpaperSources(keep: "openverse");
+    }
     notifyListeners();
   }
 
@@ -405,7 +427,7 @@ class SettingsService extends ChangeNotifier {
   Future<void> setUnsplashSlideshowEnabled(bool enabled) async {
     await _sharedPreferences.setBool("unsplash_slideshow_enabled", enabled);
     if (enabled) {
-      await _sharedPreferences.setBool("reddit_wallpaper_enabled", false);
+      await _disableOtherWallpaperSources(keep: "unsplash");
     }
     notifyListeners();
   }
@@ -422,7 +444,7 @@ class SettingsService extends ChangeNotifier {
   Future<void> setRedditWallpaperEnabled(bool enabled) async {
     await _sharedPreferences.setBool("reddit_wallpaper_enabled", enabled);
     if (enabled) {
-      await _sharedPreferences.setBool("unsplash_slideshow_enabled", false);
+      await _disableOtherWallpaperSources(keep: "reddit");
     }
     notifyListeners();
   }

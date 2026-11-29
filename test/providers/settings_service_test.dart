@@ -211,4 +211,33 @@ void main() async {
       expect(sharedPreferences.getInt("time_based_night_start_hour"), 20);
     });
   });
+  group("wallpaper source selector", () {
+    test("enabling a source disables the others", () async {
+      await settingsService.setRedditWallpaperEnabled(true);
+      await settingsService.setOpenverseSlideshowEnabled(true);
+
+      expect(settingsService.openverseSlideshowEnabled, isTrue);
+      expect(settingsService.redditWallpaperEnabled, isFalse);
+
+      await settingsService.setWallpaperProviderUuid("plugin-uuid");
+      expect(settingsService.wallpaperProviderUuid, "plugin-uuid");
+      expect(settingsService.openverseSlideshowEnabled, isFalse);
+      expect(settingsService.unsplashSlideshowEnabled, isFalse);
+
+      await settingsService.setUnsplashAccessKey("key");
+      await settingsService.setUnsplashSlideshowEnabled(true);
+      expect(settingsService.unsplashSlideshowEnabled, isTrue);
+      expect(settingsService.wallpaperProviderUuid, isNull);
+      expect(settingsService.openverseSlideshowEnabled, isFalse);
+    });
+
+    test("disabling a source does not enable any other", () async {
+      await settingsService.setOpenverseSlideshowEnabled(true);
+      await settingsService.setOpenverseSlideshowEnabled(false);
+
+      expect(settingsService.openverseSlideshowEnabled, isFalse);
+      expect(settingsService.redditWallpaperEnabled, isFalse);
+      expect(settingsService.unsplashSlideshowEnabled, isFalse);
+    });
+  });
 }

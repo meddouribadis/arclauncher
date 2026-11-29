@@ -10,10 +10,11 @@ import 'package:flutter/material.dart';
 import 'package:arclauncher/l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
 
-/// Groups the dynamic wallpaper sources (Unsplash, Openverse, Reddit, plugins)
-/// behind one entry point, so the wallpaper panel stays a short list of
-/// top-level choices. Pure navigation page: each tile opens the existing
-/// source panel, nothing about the priority chain changes.
+/// The dynamic wallpaper source selector: enabling a source disables the
+/// others (see [SettingsService]), so exactly one dynamic source can be
+/// active at a time. Tapping a tile activates it and opens its settings
+/// panel; the plugin source can only be activated by picking a provider in
+/// its panel, so its tile just navigates.
 class WallpaperSourcesPage extends StatelessWidget {
   static const String routeName = "wallpaper_sources_panel";
 
@@ -36,28 +37,31 @@ class WallpaperSourcesPage extends StatelessWidget {
                     autofocus: true,
                     icon: Icons.slideshow,
                     title: localizations.unsplashSlideshow,
-                    enabled: settings.unsplashSlideshowEnabled,
+                    selected: settings.unsplashSlideshowEnabled,
                     routeName: UnsplashSlideshowPanelPage.routeName,
+                    onActivate: () => settings.setUnsplashSlideshowEnabled(true),
                   ),
                   _sourceTile(
                     context: context,
                     icon: Icons.public,
                     title: localizations.openverseSlideshow,
-                    enabled: settings.openverseSlideshowEnabled,
+                    selected: settings.openverseSlideshowEnabled,
                     routeName: OpenverseSlideshowPanelPage.routeName,
+                    onActivate: () => settings.setOpenverseSlideshowEnabled(true),
                   ),
                   _sourceTile(
                     context: context,
                     icon: Icons.photo_library_outlined,
                     title: localizations.redditWallpaper,
-                    enabled: settings.redditWallpaperEnabled,
+                    selected: settings.redditWallpaperEnabled,
                     routeName: RedditWallpaperPanelPage.routeName,
+                    onActivate: () => settings.setRedditWallpaperEnabled(true),
                   ),
                   _sourceTile(
                     context: context,
                     icon: Icons.extension,
                     title: localizations.wallpaperPlugins,
-                    enabled: settings.wallpaperProviderUuid != null,
+                    selected: settings.wallpaperProviderUuid != null,
                     routeName: WallpaperProvidersPage.routeName,
                   ),
                 ],
@@ -73,18 +77,30 @@ class WallpaperSourcesPage extends StatelessWidget {
     required BuildContext context,
     required IconData icon,
     required String title,
-    required bool enabled,
+    required bool selected,
     required String routeName,
+    VoidCallback? onActivate,
     bool autofocus = false,
   }) {
-    final localizations = AppLocalizations.of(context)!;
+    final accentColor = Theme.of(context).colorScheme.secondary;
     return FocusableSettingsTile(
       autofocus: autofocus,
-      showChevron: true,
-      leading: Icon(icon),
+      leading: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+            color: selected ? accentColor : Colors.grey,
+          ),
+          const SizedBox(width: 12),
+          Icon(icon),
+        ],
+      ),
       title: Text(title),
-      subtitle: enabled ? Text(localizations.wallpaperSourceActive) : null,
-      onPressed: () => Navigator.of(context).pushNamed(routeName),
+      onPressed: () {
+        onActivate?.call();
+        Navigator.of(context).pushNamed(routeName);
+      },
     );
   }
 }
