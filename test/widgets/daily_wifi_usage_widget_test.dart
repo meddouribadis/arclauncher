@@ -73,16 +73,16 @@ void main() {
     await tester.pump();
 
     expect(find.text('Usage Access'), findsOneWidget);
-    expect(find.textContaining('Daily:'), findsNothing);
+    expect(find.textContaining('Daily:', findRichText: true), findsNothing);
   });
 
-  testWidgets('grant-access chip is localized in Russian', (tester) async {
+  testWidgets('grant-access chip is localized in Spanish', (tester) async {
     final network = _FakeNetwork(hasPermission: false);
 
-    await tester.pumpWidget(createTestWidget(network, locale: const Locale('ru')));
+    await tester.pumpWidget(createTestWidget(network, locale: const Locale('es')));
     await tester.pump();
 
-    expect(find.text('Доступ к статистике'), findsOneWidget);
+    expect(find.text('Acceso a estadísticas'), findsOneWidget);
     expect(find.text('Usage Access'), findsNothing);
   });
 
@@ -100,20 +100,20 @@ void main() {
     await tester.pump();
 
     expect(network.refreshCalls, 1);
-    expect(find.textContaining('Daily:'), findsOneWidget);
+    expect(find.textContaining('Daily:', findRichText: true), findsOneWidget);
     expect(find.text('Usage Access'), findsNothing);
   });
 
-  testWidgets('usage label follows the selected period, localized in Russian', (
+  testWidgets('usage label follows the selected period, localized in Spanish', (
     tester,
   ) async {
     when(settingsService.wifiUsagePeriod).thenReturn('weekly');
     final network = _FakeNetwork(hasPermission: true);
 
-    await tester.pumpWidget(createTestWidget(network, locale: const Locale('ru')));
+    await tester.pumpWidget(createTestWidget(network, locale: const Locale('es')));
     await tester.pump();
 
-    expect(find.textContaining('За неделю:'), findsOneWidget);
-    expect(find.textContaining('50.03 KB'), findsOneWidget);
+    expect(find.textContaining('Semanal:', findRichText: true), findsOneWidget);
+    expect(find.textContaining('50.03 KB', findRichText: true), findsOneWidget);
   });
 }
