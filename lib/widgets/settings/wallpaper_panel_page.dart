@@ -22,8 +22,8 @@ import 'package:arclauncher/providers/settings_service.dart';
 import 'package:arclauncher/providers/wallpaper_service.dart';
 import 'package:arclauncher/widgets/settings/focusable_settings_tile.dart';
 import 'package:arclauncher/widgets/settings/gradient_panel_page.dart';
-import 'package:arclauncher/widgets/settings/reddit_wallpaper_panel_page.dart';
-import 'package:arclauncher/widgets/settings/unsplash_slideshow_panel_page.dart';
+import 'package:arclauncher/widgets/settings/wallpaper_hour_page.dart';
+import 'package:arclauncher/widgets/settings/wallpaper_sources_page.dart';
 import 'package:arclauncher/widgets/tv_media_picker.dart';
 import 'package:arclauncher/widgets/settings/settings_theme.dart';
 import 'package:flutter/material.dart';
@@ -63,6 +63,20 @@ class WallpaperPanelPage extends StatelessWidget {
                     return Column(
                       children: [
                         FocusableSettingsTile(
+                          showChevron: true,
+                          leading: Icon(Icons.wb_sunny),
+                          title: Text(localizations.dayStartsAt),
+                          onPressed: () => Navigator.of(context)
+                              .pushNamed(WallpaperHourPage.routeName, arguments: WallpaperDayNight.day),
+                        ),
+                        FocusableSettingsTile(
+                          showChevron: true,
+                          leading: Icon(Icons.nights_stay),
+                          title: Text(localizations.nightStartsAt),
+                          onPressed: () => Navigator.of(context)
+                              .pushNamed(WallpaperHourPage.routeName, arguments: WallpaperDayNight.night),
+                        ),
+                        FocusableSettingsTile(
                           leading: Icon(Icons.wb_sunny),
                           title: Text(localizations.pickDayWallpaper),
                           onPressed: () =>
@@ -72,7 +86,7 @@ class WallpaperPanelPage extends StatelessWidget {
                           leading: Icon(Icons.videocam_outlined),
                           title: Text(localizations.pickDayVideoWallpaper),
                           onPressed: () =>
-                              _pickWallpaper(context, (s, media) => s.pickVideoWallpaperDay(File(media.path)), true),
+                              _pickWallpaper(context, (s, media) => s.pickVideoWallpaperDay(File(media.path!)), true),
                         ),
                         FocusableSettingsTile(
                           leading: Icon(Icons.nights_stay),
@@ -84,7 +98,7 @@ class WallpaperPanelPage extends StatelessWidget {
                           leading: Icon(Icons.videocam_outlined),
                           title: Text(localizations.pickNightVideoWallpaper),
                           onPressed: () =>
-                              _pickWallpaper(context, (s, media) => s.pickVideoWallpaperNight(File(media.path)), true),
+                              _pickWallpaper(context, (s, media) => s.pickVideoWallpaperNight(File(media.path!)), true),
                         ),
                       ],
                     );
@@ -107,7 +121,7 @@ class WallpaperPanelPage extends StatelessWidget {
                           leading: Icon(Icons.videocam_outlined),
                           title: Text(localizations.video, style: Theme.of(context).textTheme.bodyMedium),
                           onPressed: () =>
-                              _pickWallpaper(context, (s, media) => s.pickVideoWallpaper(File(media.path)), true),
+                              _pickWallpaper(context, (s, media) => s.pickVideoWallpaper(File(media.path!)), true),
                         ),
                       ],
                     );
@@ -115,14 +129,10 @@ class WallpaperPanelPage extends StatelessWidget {
                 },
               ),
               FocusableSettingsTile(
-                leading: const Icon(Icons.slideshow),
-                title: Text(localizations.unsplashSlideshow),
-                onPressed: () => Navigator.of(context).pushNamed(UnsplashSlideshowPanelPage.routeName),
-              ),
-              FocusableSettingsTile(
-                leading: const Icon(Icons.photo_library_outlined),
-                title: Text(localizations.redditWallpaper),
-                onPressed: () => Navigator.of(context).pushNamed(RedditWallpaperPanelPage.routeName),
+                showChevron: true,
+                leading: const Icon(Icons.burst_mode),
+                title: Text(localizations.wallpaperDynamicSources, style: Theme.of(context).textTheme.bodyMedium),
+                onPressed: () => Navigator.of(context).pushNamed(WallpaperSourcesPage.routeName),
               ),
             ],
           ),

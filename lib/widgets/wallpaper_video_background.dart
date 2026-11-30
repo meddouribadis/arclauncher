@@ -24,10 +24,16 @@ import 'package:video_player/video_player.dart';
 class WallpaperVideoBackground extends StatefulWidget {
   const WallpaperVideoBackground({
     super.key,
-    required this.file,
-  });
+    this.file,
+    this.uri,
+  }) : assert(file != null || uri != null);
 
-  final File file;
+  /// Local video file (Arc's own video wallpaper).
+  final File? file;
+
+  /// Remote or content uri to stream (provider plugin wallpapers). Never
+  /// downloaded: the player streams it.
+  final String? uri;
 
   @override
   State<WallpaperVideoBackground> createState() =>
@@ -48,14 +54,20 @@ class _WallpaperVideoBackgroundState extends State<WallpaperVideoBackground>
   @override
   void didUpdateWidget(WallpaperVideoBackground oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.file.path != widget.file.path) {
+    if (oldWidget.file?.path != widget.file?.path || oldWidget.uri != widget.uri) {
       _disposeController();
       _initController();
     }
   }
 
   void _initController() {
-    final controller = VideoPlayerController.file(widget.file);
+    final VideoPlayerController controller;
+    final uri = widget.uri;
+    if (uri != null) {
+      controller = VideoPlayerController.networkUrl(Uri.parse(uri));
+    } else {
+      controller = VideoPlayerController.file(widget.file!);
+    }
     _controller = controller;
     controller.initialize().then((_) {
       if (!mounted || _controller != controller) {

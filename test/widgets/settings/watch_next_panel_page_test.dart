@@ -167,6 +167,8 @@ void main() {
   }
 
   testWidgets('renders watch next settings, apps filter list and refresh button', (tester) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1.0;
     await tester.pumpWidget(createTestWidget());
     await tester.pumpAndSettle();
 
@@ -192,6 +194,8 @@ void main() {
   });
 
   testWidgets('toggling an app switch updates excluded packages', (tester) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1.0;
     await tester.pumpWidget(createTestWidget());
     await tester.pumpAndSettle();
 

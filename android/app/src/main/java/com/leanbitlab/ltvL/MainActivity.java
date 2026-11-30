@@ -18,8 +18,13 @@
 
 package com.omeda.arc;
 
+import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.content.pm.*;
 import android.graphics.Bitmap;
@@ -31,7 +36,9 @@ import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.Looper;
 import android.provider.MediaStore;
 import android.provider.Settings;
@@ -68,6 +75,10 @@ import io.flutter.plugin.common.BinaryMessenger;
 import io.flutter.plugin.common.EventChannel;
 import io.flutter.plugin.common.MethodChannel;
 
+import tv.projectivy.plugin.wallpaperprovider.api.Event;
+import tv.projectivy.plugin.wallpaperprovider.api.IWallpaperProviderService;
+import tv.projectivy.plugin.wallpaperprovider.api.Wallpaper;
+
 import java.io.ByteArrayOutputStream;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -84,7 +95,10 @@ import java.util.Map;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.concurrent.Callable;
+import java.util.Random;
 import java.util.concurrent.CompletionService;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.ExecutorService;
@@ -105,6 +119,8 @@ public class MainActivity extends FlutterActivity {
     private static final String PERMISSION_READ_TV_LISTINGS = "android.permission.READ_TV_LISTINGS";
     private static final int REQUEST_CODE_READ_TV_LISTINGS = 1001;
     private static final String COLUMN_ASPECT_RATIO = "aspect_ratio";
+    // Projectivy wallpaper provider plugin contract (see issue #67).
+    private static final String WALLPAPER_PROVIDER_ACTION = "tv.projectivy.plugin.WALLPAPER_PROVIDER";
     private static final int WATCH_NEXT_MIN_IMAGE_WIDTH = 1920;
     private static final int WATCH_NEXT_CACHE_MIN_WIDTH = 320;
     private static final long WATCH_NEXT_CACHE_MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000;
@@ -119,6 +135,11 @@ public class MainActivity extends FlutterActivity {
 
     private MethodChannel methodChannel;
 
+    // Pending result of the ACTION_GET_CONTENT file-explorer pick; the Dart side
+    // awaits it while the system picker is on screen.
+    private static final int REQUEST_CODE_FILE_EXPLORER = 4002;
+    private MethodChannel.Result pendingFileExplorerResult;
+
     // singleTask: a repeated HOME press with the launcher on screen arrives here, not in onResume.
     @Override
     protected void onNewIntent(@NonNull Intent intent) {
@@ -130,9 +151,31 @@ public class MainActivity extends FlutterActivity {
         }
     }
 
+    // System clock changes (NTP sync after boot, manual set, timezone change)
+    // must repaint the clock within a frame, not on the next minute tick.
+    private BroadcastReceiver clockChangeReceiver;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        clockChangeReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (methodChannel != null) {
+                    methodChannel.invokeMethod("clockChanged", null);
+                }
+            }
+        };
+        IntentFilter clockFilter = new IntentFilter();
+        clockFilter.addAction(Intent.ACTION_TIME_CHANGED);
+        clockFilter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
+        registerReceiver(clockChangeReceiver, clockFilter);
+    }
+
     @Override
     protected void onDestroy() {
         imageExecutor.shutdown();
+        unregisterReceiver(clockChangeReceiver);
         super.onDestroy();
     }
 
@@ -145,9 +188,26 @@ public class MainActivity extends FlutterActivity {
         methodChannel = new MethodChannel(messenger, METHOD_CHANNEL);
         methodChannel.setMethodCallHandler((call, result) -> {
             switch (call.method) {
-                case "getApplications" -> result.success(getApplications());
-                case "getApplicationBanner" -> result.success(getApplicationBanner(call.arguments()));
-                case "getApplicationIcon" -> result.success(getApplicationIcon(call.arguments()));
+                // The two intent queries plus N label loads must not block the
+                // platform thread; Dart already awaits the reply asynchronously.
+                case "getApplications" -> {
+                    Thread fetch = new Thread(() -> {
+                        List<Map<String, Serializable>> applications;
+                        try {
+                            applications = getApplications();
+                        } catch (Throwable t) {
+                            android.util.Log.e("MainActivity", "Error loading applications", t);
+                            applications = new ArrayList<>();
+                        }
+                        List<Map<String, Serializable>> reply = applications;
+                        mainHandler.post(() -> result.success(reply));
+                    }, "getApplications");
+                    fetch.start();
+                }
+                case "getApplicationBanner" ->
+                        loadImageInBackground(result, () -> getApplicationBanner(call.arguments()));
+                case "getApplicationIcon" ->
+                        loadImageInBackground(result, () -> getApplicationIcon(call.arguments()));
                 case "applicationExists" -> result.success(applicationExists(call.arguments()));
                 case "launchActivityFromAction" -> result.success(launchActivityFromAction(call.arguments()));
                 case "launchApp" -> result.success(launchApp(call.arguments()));
@@ -163,6 +223,23 @@ public class MainActivity extends FlutterActivity {
                 case "uninstallApp" -> result.success(uninstallApp(call.arguments()));
                 case "isDefaultLauncher" -> result.success(isDefaultLauncher());
                 case "checkForGetContentAvailability" -> result.success(checkForGetContentAvailability());
+                case "pickFileViaFileExplorer" -> {
+                    pendingFileExplorerResult = result;
+                    if (!pickFileViaFileExplorer((String) call.arguments)) {
+                        pendingFileExplorerResult = null;
+                        result.success(null);
+                    }
+                }
+                case "getWallpaperProviders" -> result.success(getWallpaperProviders());
+                case "getPluginWallpaper" -> {
+                    String uuid = (String) call.arguments();
+                    imageExecutor.execute(() -> {
+                        Map<String, Object> wallpaper = getPluginWallpaper(uuid);
+                        mainHandler.post(() -> result.success(wallpaper));
+                    });
+                }
+                case "openWallpaperProviderSettings" ->
+                        result.success(openWallpaperProviderSettings((String) call.arguments()));
                 case "startAmbientMode" -> result.success(startAmbientMode());
                 case "getActiveNetworkInformation" -> result.success(getActiveNetworkInformation());
                 case "getDailyWifiUsage" -> {
@@ -204,8 +281,34 @@ public class MainActivity extends FlutterActivity {
                     result.success(setSystemBrightness(brightness));
                 }
                 case "openWifiSettings" -> result.success(openWifiSettings());
-                case "getMediaStoreImages" -> result.success(getMediaStoreImages());
-                case "getMediaStoreVideos" -> result.success(getMediaStoreVideos());
+                case "getMediaStoreImages" -> {
+                    Thread fetch = new Thread(() -> {
+                        List<Map<String, Object>> images;
+                        try {
+                            images = getMediaStoreImages();
+                        } catch (Throwable t) {
+                            android.util.Log.e("MainActivity", "Error loading media store images", t);
+                            images = new ArrayList<>();
+                        }
+                        List<Map<String, Object>> reply = images;
+                        mainHandler.post(() -> result.success(reply));
+                    }, "getMediaStoreImages");
+                    fetch.start();
+                }
+                case "getMediaStoreVideos" -> {
+                    Thread fetch = new Thread(() -> {
+                        List<Map<String, Object>> videos;
+                        try {
+                            videos = getMediaStoreVideos();
+                        } catch (Throwable t) {
+                            android.util.Log.e("MainActivity", "Error loading media store videos", t);
+                            videos = new ArrayList<>();
+                        }
+                        List<Map<String, Object>> reply = videos;
+                        mainHandler.post(() -> result.success(reply));
+                    }, "getMediaStoreVideos");
+                    fetch.start();
+                }
                 case "getMediaStoreVideoThumbnail" -> {
                     Number id = call.argument("id");
                     String path = call.argument("path");
@@ -225,7 +328,19 @@ public class MainActivity extends FlutterActivity {
                 }
                 case "getWatchNextItems" -> {
                     int limit = call.arguments() != null ? (int) call.arguments() : 10;
-                    result.success(getWatchNextItems(limit));
+                    // TV Provider queries must not block the platform thread.
+                    Thread fetch = new Thread(() -> {
+                        List<Map<String, Object>> items;
+                        try {
+                            items = getWatchNextItems(limit);
+                        } catch (Throwable t) {
+                            android.util.Log.e("MainActivity", "Error loading Watch Next items", t);
+                            items = new ArrayList<>();
+                        }
+                        List<Map<String, Object>> reply = items;
+                        mainHandler.post(() -> result.success(reply));
+                    }, "getWatchNextItems");
+                    fetch.start();
                 }
                 case "launchWatchNextItem" -> {
                     @SuppressWarnings("unchecked")
@@ -719,6 +834,180 @@ public class MainActivity extends FlutterActivity {
         return !getPackageManager().queryIntentActivities(openDocIntent, 0).isEmpty();
     }
 
+    /**
+     * Picks a single file through the system file explorer. Used for images the
+     * MediaStore does not index (adb push leaves them is_pending, owned by the
+     * shell), so the content URI is read directly rather than through MediaStore.
+     */
+    private boolean pickFileViaFileExplorer(String mimeType) {
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.setTypeAndNormalize(mimeType);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        try {
+            startActivityForResult(intent, REQUEST_CODE_FILE_EXPLORER);
+            return true;
+        } catch (ActivityNotFoundException e) {
+            return false;
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQUEST_CODE_FILE_EXPLORER && pendingFileExplorerResult != null) {
+            String uri = resultCode == RESULT_OK && data != null && data.getData() != null
+                    ? data.getData().toString()
+                    : null;
+            pendingFileExplorerResult.success(uri);
+            pendingFileExplorerResult = null;
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    /**
+     * Lists installed Projectivy wallpaper provider plugins (e.g. Aerial Views)
+     * so they can be used as a wallpaper source. The plugin contract:
+     * a service answering action tv.projectivy.plugin.WALLPAPER_PROVIDER with
+     * apiVersion / uuid / name meta-data.
+     */
+    private List<Map<String, Serializable>> getWallpaperProviders() {
+        List<Map<String, Serializable>> providers = new ArrayList<>();
+        Intent intent = new Intent(WALLPAPER_PROVIDER_ACTION);
+        List<ResolveInfo> services = getPackageManager().queryIntentServices(intent, 0);
+
+        for (ResolveInfo resolveInfo : services) {
+            ServiceInfo serviceInfo = resolveInfo.serviceInfo;
+            if (serviceInfo == null) {
+                continue;
+            }
+            Bundle metaData = serviceInfo.metaData;
+            String uuid = metaData == null ? null : metaData.getString("uuid");
+            if (uuid == null || uuid.isEmpty()) {
+                continue;
+            }
+
+            Map<String, Serializable> provider = new HashMap<>();
+            provider.put("packageName", serviceInfo.packageName);
+            // "name" meta-data is often a @string resource id; fall back to the service label.
+            Object name = metaData.get("name");
+            provider.put("name", name instanceof String s ? s : serviceInfo.loadLabel(getPackageManager()).toString());
+            provider.put("uuid", uuid);
+            provider.put("apiVersion", metaData.containsKey("apiVersion") ? metaData.getInt("apiVersion") : 0);
+            provider.put("settingsActivity", metaData.getString("settingsActivity"));
+            providers.add(provider);
+        }
+        return providers;
+    }
+
+    private ResolveInfo findWallpaperProvider(String uuid) {
+        if (uuid == null || uuid.isEmpty()) {
+            return null;
+        }
+        List<ResolveInfo> services =
+                getPackageManager().queryIntentServices(new Intent(WALLPAPER_PROVIDER_ACTION), 0);
+        for (ResolveInfo resolveInfo : services) {
+            if (resolveInfo.serviceInfo == null || resolveInfo.serviceInfo.metaData == null) {
+                continue;
+            }
+            if (uuid.equals(resolveInfo.serviceInfo.metaData.getString("uuid"))) {
+                return resolveInfo;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Binds the selected wallpaper provider plugin, asks it for wallpapers on a
+     * TimeElapsed event, picks a random usable item and returns it. Runs on the
+     * image executor: the bind round-trip and any byte read never touch the
+     * main thread. The connection is released as soon as the item is read, so
+     * no cross-app binding is held on screen.
+     *
+     * Videos stream by uri (never copied into memory); images come back as
+     * bytes (content:// or https).
+     */
+    private Map<String, Object> getPluginWallpaper(String uuid) {
+        ResolveInfo provider = findWallpaperProvider(uuid);
+        if (provider == null || provider.serviceInfo == null) {
+            return new HashMap<>();
+        }
+
+        Intent serviceIntent = new Intent(WALLPAPER_PROVIDER_ACTION)
+                .setComponent(new ComponentName(provider.serviceInfo.packageName, provider.serviceInfo.name));
+
+        CompletableFuture<IWallpaperProviderService> serviceFuture = new CompletableFuture<>();
+        ServiceConnection connection = new ServiceConnection() {
+            @Override
+            public void onServiceConnected(ComponentName name, IBinder binder) {
+                serviceFuture.complete(IWallpaperProviderService.Stub.asInterface(binder));
+            }
+
+            @Override
+            public void onServiceDisconnected(ComponentName name) {
+            }
+        };
+
+        if (!bindService(serviceIntent, connection, Context.BIND_AUTO_CREATE)) {
+            return new HashMap<>();
+        }
+
+        try {
+            IWallpaperProviderService service = serviceFuture.get(10, TimeUnit.SECONDS);
+            // WallpaperType.IMAGE / WallpaperType.VIDEO
+            List<Wallpaper> usable = new ArrayList<>();
+            for (Wallpaper wallpaper : service.getWallpapers(Event.TimeElapsed.INSTANCE)) {
+                if (wallpaper != null && !wallpaper.getUri().isEmpty()
+                        && (wallpaper.getType() == 0 || wallpaper.getType() == 4)) {
+                    usable.add(wallpaper);
+                }
+            }
+            if (usable.isEmpty()) {
+                return new HashMap<>();
+            }
+            Wallpaper chosen = usable.get(new Random().nextInt(usable.size()));
+            Map<String, Object> result = new HashMap<>();
+            if (chosen.getType() == 4) {
+                // Video: hand the uri to the player, no download.
+                result.put("type", "video");
+                result.put("uri", chosen.getUri());
+            } else {
+                String uri = chosen.getUri();
+                result.put("type", "image");
+                result.put("bytes", uri.startsWith("content://") ? loadContentUriImage(uri) : downloadImage(uri));
+            }
+            return result;
+        } catch (Exception e) {
+            android.util.Log.e("MainActivity", "Error fetching plugin wallpaper", e);
+            return new HashMap<>();
+        } finally {
+            unbindService(connection);
+        }
+    }
+
+    /**
+     * Opens the settingsActivity of the provider plugin matching the given uuid,
+     * so the user can configure the provider itself (e.g. Aerial Views
+     * playlists). The activity name may be relative to the provider package.
+     */
+    private boolean openWallpaperProviderSettings(String uuid) {
+        ResolveInfo provider = findWallpaperProvider(uuid);
+        if (provider == null || provider.serviceInfo == null) {
+            return false;
+        }
+        String settingsActivity = provider.serviceInfo.metaData == null
+                ? null
+                : provider.serviceInfo.metaData.getString("settingsActivity");
+        if (settingsActivity == null || settingsActivity.isEmpty()) {
+            return false;
+        }
+        if (settingsActivity.startsWith(".")) {
+            settingsActivity = provider.serviceInfo.packageName + settingsActivity;
+        }
+        Intent intent = new Intent();
+        intent.setComponent(new ComponentName(provider.serviceInfo.packageName, settingsActivity));
+        return tryStartActivity(intent);
+    }
+
     private boolean isDefaultLauncher() {
         Intent intent = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
         ResolveInfo defaultLauncher = getPackageManager().resolveActivity(intent, 0);
@@ -1022,6 +1311,9 @@ public class MainActivity extends FlutterActivity {
                 TvContract.WatchNextPrograms._ID,
                 TvContract.WatchNextPrograms.COLUMN_TITLE,
                 TvContract.WatchNextPrograms.COLUMN_SHORT_DESCRIPTION,
+                TvContract.WatchNextPrograms.COLUMN_EPISODE_TITLE,
+                TvContract.WatchNextPrograms.COLUMN_SEASON_DISPLAY_NUMBER,
+                TvContract.WatchNextPrograms.COLUMN_EPISODE_DISPLAY_NUMBER,
                 TvContract.WatchNextPrograms.COLUMN_POSTER_ART_URI,
                 TvContract.WatchNextPrograms.COLUMN_THUMBNAIL_URI,
                 TvContract.WatchNextPrograms.COLUMN_PACKAGE_NAME,
@@ -1056,6 +1348,9 @@ public class MainActivity extends FlutterActivity {
                             int idIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms._ID);
                             int titleIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_TITLE);
                             int descIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_SHORT_DESCRIPTION);
+                            int episodeTitleIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_EPISODE_TITLE);
+                            int seasonNumberIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_SEASON_DISPLAY_NUMBER);
+                            int episodeNumberIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_EPISODE_DISPLAY_NUMBER);
                             int posterIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_POSTER_ART_URI);
                             int thumbIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_THUMBNAIL_URI);
                             int pkgIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_PACKAGE_NAME);
@@ -1087,6 +1382,12 @@ public class MainActivity extends FlutterActivity {
                             item.put("title", title);
                             item.put("description", (descIndex >= 0 && !cursor.isNull(descIndex))
                                 ? cursor.getString(descIndex) : null);
+                            item.put("episodeTitle", (episodeTitleIndex >= 0 && !cursor.isNull(episodeTitleIndex))
+                                ? cursor.getString(episodeTitleIndex) : null);
+                            item.put("seasonNumber", (seasonNumberIndex >= 0 && !cursor.isNull(seasonNumberIndex))
+                                ? cursor.getString(seasonNumberIndex) : null);
+                            item.put("episodeNumber", (episodeNumberIndex >= 0 && !cursor.isNull(episodeNumberIndex))
+                                ? cursor.getString(episodeNumberIndex) : null);
                             item.put("posterUri", posterUri);
                             item.put("thumbnailUri", thumbnailUri);
                             item.put("packageName", (pkgIndex >= 0 && !cursor.isNull(pkgIndex))

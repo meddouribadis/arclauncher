@@ -19,6 +19,7 @@
 import 'package:arclauncher/models/watch_next_item.dart';
 import 'package:arclauncher/actions.dart';
 import 'package:arclauncher/providers/settings_service.dart';
+import 'package:arclauncher/providers/apps_service.dart';
 import 'package:arclauncher/providers/watch_next_service.dart';
 import 'package:arclauncher/widgets/app_card.dart';
 import 'package:arclauncher/widgets/app_card_contour_painter.dart';
@@ -549,9 +550,18 @@ class _WatchNextCardState extends State<_WatchNextCard> {
         : _buildFallbackWidget();
   }
 
-  Widget _buildFallbackWidget() {
-    final localizations = AppLocalizations.of(context)!;
+  String _sourceLabel() {
+    final package = widget.item.packageName;
+    final app = package == null
+        ? null
+        : context.watch<AppsService>().getApplication(package);
+    final label = widget.item.metadataLabel(app?.name);
+    return label.isNotEmpty
+        ? label
+        : AppLocalizations.of(context)!.watchNextSectionTitle;
+  }
 
+  Widget _buildFallbackWidget() {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -578,7 +588,7 @@ class _WatchNextCardState extends State<_WatchNextCard> {
               ),
               const SizedBox(height: 2),
               Text(
-                localizations.watchNextSectionTitle,
+                _sourceLabel(),
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -595,7 +605,6 @@ class _WatchNextCardState extends State<_WatchNextCard> {
   }
 
   Widget _buildCardLabels({required bool showDescription}) {
-    final localizations = AppLocalizations.of(context)!;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
@@ -616,7 +625,7 @@ class _WatchNextCardState extends State<_WatchNextCard> {
           ),
           const SizedBox(height: 2),
           Text(
-            localizations.watchNextSectionTitle,
+            _sourceLabel(),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(

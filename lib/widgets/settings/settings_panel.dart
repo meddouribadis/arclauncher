@@ -23,11 +23,16 @@ import 'package:arclauncher/widgets/settings/gradient_panel_page.dart';
 import 'package:arclauncher/widgets/settings/reddit_subreddits_panel_page.dart';
 import 'package:arclauncher/widgets/settings/reddit_wallpaper_panel_page.dart';
 import 'package:arclauncher/widgets/settings/unsplash_slideshow_panel_page.dart';
+import 'package:arclauncher/widgets/settings/openverse_slideshow_panel_page.dart';
 import 'package:arclauncher/widgets/settings/launcher_section_panel_page.dart';
 import 'package:arclauncher/widgets/settings/settings_panel_page.dart';
 import 'package:arclauncher/widgets/settings/status_bar_panel_page.dart';
 import 'package:arclauncher/widgets/settings/wallpaper_panel_page.dart';
+import 'package:arclauncher/widgets/settings/wallpaper_hour_page.dart';
+import 'package:arclauncher/widgets/settings/wallpaper_providers_page.dart';
 import 'package:arclauncher/widgets/settings/wifi_usage_period_page.dart';
+import 'package:arclauncher/widgets/settings/wallpaper_sources_page.dart';
+import 'package:arclauncher/widgets/settings/hero_backdrop_quality_page.dart';
 import 'package:arclauncher/widgets/settings/back_button_action_page.dart';
 import 'package:arclauncher/widgets/settings/date_time_format_page.dart';
 import 'package:arclauncher/widgets/settings/app_details_page.dart';
@@ -91,6 +96,12 @@ class _SettingsPanelState extends State<SettingsPanel> {
                       return _FastPageRoute(builder: (_) => InterfaceSettingsPage());
                     case WallpaperPanelPage.routeName:
                       return _FastPageRoute(builder: (_) => WallpaperPanelPage());
+                    case WallpaperHourPage.routeName:
+                      return _FastPageRoute(
+                        builder: (_) => WallpaperHourPage(section: settings.arguments as WallpaperDayNight),
+                      );
+                    case WallpaperProvidersPage.routeName:
+                      return _FastPageRoute(builder: (_) => WallpaperProvidersPage());
                     case StatusBarPanelPage.routeName:
                       return _FastPageRoute(builder: (_) => StatusBarPanelPage());
                     case GradientPanelPage.routeName:
@@ -99,10 +110,16 @@ class _SettingsPanelState extends State<SettingsPanel> {
                       return _FastPageRoute(builder: (_) => SlideshowSourcesPanelPage());
                     case UnsplashSlideshowPanelPage.routeName:
                       return _FastPageRoute(builder: (_) => UnsplashSlideshowPanelPage());
+                    case OpenverseSlideshowPanelPage.routeName:
+                      return _FastPageRoute(builder: (_) => const OpenverseSlideshowPanelPage());
                     case RedditWallpaperPanelPage.routeName:
                       return _FastPageRoute(builder: (_) => const RedditWallpaperPanelPage());
                     case RedditSubredditsPanelPage.routeName:
                       return _FastPageRoute(builder: (_) => const RedditSubredditsPanelPage());
+                    case WallpaperSourcesPage.routeName:
+                      return _FastPageRoute(builder: (_) => WallpaperSourcesPage());
+                    case HeroBackdropQualityPage.routeName:
+                      return _FastPageRoute(builder: (_) => HeroBackdropQualityPage());
                     case ApplicationsPanelPage.routeName:
                       return _FastPageRoute(builder: (_) => ApplicationsPanelPage());
                     case LauncherSectionsPanelPage.routeName:

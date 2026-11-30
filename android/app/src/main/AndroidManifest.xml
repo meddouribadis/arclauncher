@@ -58,6 +58,9 @@
             <action android:name="android.intent.action.OPEN_DOCUMENT" />
         </intent>
         <provider android:authorities="android.media.tv" />
+        <intent>
+            <action android:name="tv.projectivy.plugin.WALLPAPER_PROVIDER" />
+        </intent>
     </queries>
 
     <application

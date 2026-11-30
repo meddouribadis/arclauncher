@@ -195,4 +195,78 @@ void main() async {
       expect(sharedPreferences.getBool("watch_next_hide_programs_without_images"), isFalse);
     });
   });
+
+  group("timeBasedWallpaperHours", () {
+    test("default to 06:00 and 18:00", () {
+      expect(settingsService.timeBasedDayStartHour, 6);
+      expect(settingsService.timeBasedNightStartHour, 18);
+    });
+
+    test("persist values", () async {
+      await settingsService.setTimeBasedDayStartHour(8);
+      await settingsService.setTimeBasedNightStartHour(20);
+      expect(settingsService.timeBasedDayStartHour, 8);
+      expect(settingsService.timeBasedNightStartHour, 20);
+      expect(sharedPreferences.getInt("time_based_day_start_hour"), 8);
+      expect(sharedPreferences.getInt("time_based_night_start_hour"), 20);
+    });
+  });
+  group("dock shadow", () {
+    test("is enabled by default", () {
+      expect(settingsService.dockShadowEnabled, isTrue);
+    });
+
+    test("persists the choice", () async {
+      await settingsService.setDockShadowEnabled(false);
+      expect(settingsService.dockShadowEnabled, isFalse);
+
+      await settingsService.setDockShadowEnabled(true);
+      expect(settingsService.dockShadowEnabled, isTrue);
+    });
+  });
+
+  group("heroBackdropScale", () {
+    test("defaults to 0.5 (balanced)", () {
+      expect(settingsService.heroBackdropScale, 0.5);
+    });
+
+    test("persists all choices", () async {
+      await settingsService.setHeroBackdropScale(1.0);
+      expect(settingsService.heroBackdropScale, 1.0);
+      expect(sharedPreferences.getDouble("hero_backdrop_scale"), 1.0);
+
+      await settingsService.setHeroBackdropScale(0.25);
+      expect(settingsService.heroBackdropScale, 0.25);
+    });
+  });
+
+  group("wallpaper source selector", () {
+    test("enabling a source disables the others", () async {
+      await settingsService.setRedditWallpaperEnabled(true);
+      await settingsService.setOpenverseSlideshowEnabled(true);
+
+      expect(settingsService.openverseSlideshowEnabled, isTrue);
+      expect(settingsService.redditWallpaperEnabled, isFalse);
+
+      await settingsService.setWallpaperProviderUuid("plugin-uuid");
+      expect(settingsService.wallpaperProviderUuid, "plugin-uuid");
+      expect(settingsService.openverseSlideshowEnabled, isFalse);
+      expect(settingsService.unsplashSlideshowEnabled, isFalse);
+
+      await settingsService.setUnsplashAccessKey("key");
+      await settingsService.setUnsplashSlideshowEnabled(true);
+      expect(settingsService.unsplashSlideshowEnabled, isTrue);
+      expect(settingsService.wallpaperProviderUuid, isNull);
+      expect(settingsService.openverseSlideshowEnabled, isFalse);
+    });
+
+    test("disabling a source does not enable any other", () async {
+      await settingsService.setOpenverseSlideshowEnabled(true);
+      await settingsService.setOpenverseSlideshowEnabled(false);
+
+      expect(settingsService.openverseSlideshowEnabled, isFalse);
+      expect(settingsService.redditWallpaperEnabled, isFalse);
+      expect(settingsService.unsplashSlideshowEnabled, isFalse);
+    });
+  });
 }

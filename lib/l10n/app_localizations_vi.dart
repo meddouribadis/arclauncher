@@ -21,6 +21,36 @@ class AppLocalizationsVi extends AppLocalizations {
   String get alphabetical => 'Theo bảng chữ cái';
 
   @override
+  String get heroBackdropQuality => 'Chất lượng nền hero';
+
+  @override
+  String get heroBackdropQualityFull => 'Đầy đủ';
+
+  @override
+  String get heroBackdropQualityFullDescription =>
+      'Nền sắc nét, tốn bộ nhớ và chi phí tiếp tục cao nhất';
+
+  @override
+  String get heroBackdropQualityBalanced => 'Cân bằng (khuyên dùng)';
+
+  @override
+  String get heroBackdropQualityBalancedDescription =>
+      'Nửa độ phân giải: giống hệt trên TV, texture nhỏ hơn 4 lần';
+
+  @override
+  String get heroBackdropQualityPerformance => 'Hiệu năng';
+
+  @override
+  String get heroBackdropQualityPerformanceDescription =>
+      'Một phần tư độ phân giải: ít bộ nhớ nhất';
+
+  @override
+  String get wallpaperDynamicSources => 'Nguồn động';
+
+  @override
+  String get wallpaperSourceActive => 'Đang bật';
+
+  @override
   String get appCardHighlightAnimation => 'Hiệu ứng làm nổi bật ô ứng dụng';
 
   @override
@@ -70,6 +100,21 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get hideStatusBarInGrid => 'Ẩn thanh trạng thái khi xem lưới ứng dụng';
+
+  @override
+  String get browseFiles => 'Duyệt tệp';
+
+  @override
+  String get wallpaperProviderSettings => 'Cài đặt nhà cung cấp';
+
+  @override
+  String get wallpaperPluginsNone => 'Không';
+
+  @override
+  String get wallpaperPlugins => 'Plugin hình nền';
+
+  @override
+  String get noWallpaperPlugins => 'Không có plugin hình nền nào được cài đặt';
 
   @override
   String get backButtonAction => 'Chức năng nút Quay lại';
@@ -284,7 +329,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String textAboutDialog(String repoUrl) {
-    return 'Arc Launcher là ứng dụng màn hình chính mã nguồn mở dành cho Android TV, được tùy chỉnh từ FLauncher.\n\nDo Meddouri Badis phát triển.\nMã nguồn tại $repoUrl.';
+    return 'Arc Launcher là ứng dụng màn hình chính mã nguồn mở dành cho Android TV, dựa trên LTvLauncher.\n\nMã nguồn tại $repoUrl.';
   }
 
   @override
@@ -319,7 +364,29 @@ class AppLocalizationsVi extends AppLocalizations {
   String get withEllipsisAddTo => 'Thêm vào...';
 
   @override
+  String get dayStartsAt => 'Bắt đầu ban ngày lúc';
+
+  @override
+  String get nightStartsAt => 'Bắt đầu ban đêm lúc';
+
+  @override
   String get timeBasedWallpaper => 'Đổi hình nền theo thời gian';
+
+  @override
+  String get openverseInterval => 'Chu kỳ';
+
+  @override
+  String get openverseSlideshow => 'Slideshow Openverse';
+
+  @override
+  String get openverseEnable => 'Bật';
+
+  @override
+  String get openverseQuery => 'Truy vấn tìm kiếm';
+
+  @override
+  String get openverseQueryHelp =>
+      'Từ khóa tìm kiếm ảnh Openverse, ví dụ \'hồ núi\'';
 
   @override
   String get unsplashSlideshow => 'Trình chiếu ảnh Unsplash';

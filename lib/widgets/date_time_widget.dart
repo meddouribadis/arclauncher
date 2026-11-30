@@ -16,11 +16,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import 'dart:async';
 import 'dart:io';
 
+import 'package:arclauncher/providers/clock_service.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
 import 'animated_character.dart';
 
@@ -42,18 +43,26 @@ class DateTimeWidget extends StatefulWidget {
   State<DateTimeWidget> createState() => _DateTimeWidgetState();
 }
 
-class _DateTimeWidgetState extends State<DateTimeWidget> {
+class _DateTimeWidgetState extends State<DateTimeWidget>
+    with WidgetsBindingObserver {
   late DateFormat _dateFormat;
-  late DateTime   _now;
-  late Timer      _timer;
+  late Duration _interval;
+  late ClockService _clock;
+  late DateTime _now;
+  late String _formattedNow;
 
   @override
   void initState() {
     super.initState();
 
     _dateFormat = DateFormat(widget._dateTimeFormatString, Platform.localeName);
-    _now = DateTime.now();
-    _timer = Timer.periodic(widget.updateInterval ?? _defaultInterval(), (_) => _refreshTime());
+    _interval = widget.updateInterval ?? _defaultInterval();
+    _clock = context.read<ClockService>();
+    _now = _clock.now;
+    _formattedNow = _dateFormat.format(_now);
+    _clock.subscribe(_interval);
+    _clock.addListener(_onClockChanged);
+    WidgetsBinding.instance.addObserver(this);
   }
 
   /// Returns 1-second interval if format contains seconds, otherwise 1-minute.
@@ -67,20 +76,48 @@ class _DateTimeWidgetState extends State<DateTimeWidget> {
   @override
   void didUpdateWidget(DateTimeWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    
+
     // Update format if it changed
     if (oldWidget._dateTimeFormatString != widget._dateTimeFormatString) {
       _dateFormat = DateFormat(widget._dateTimeFormatString, Platform.localeName);
       setState(() {
-        _now = DateTime.now();
+        _now = _clock.now;
+        _formattedNow = _dateFormat.format(_now);
       });
+    }
+    if (oldWidget.updateInterval != widget.updateInterval) {
+      _clock.unsubscribe(_interval);
+      _interval = widget.updateInterval ?? _defaultInterval();
+      _clock.subscribe(_interval);
     }
   }
 
   @override
   void dispose() {
-    _timer.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _clock.unsubscribe(_interval);
+    _clock.removeListener(_onClockChanged);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Pick up system time changes that happened while backgrounded (NTP sync
+    // with the launcher behind another app).
+    if (state == AppLifecycleState.resumed) {
+      _clock.refresh();
+    }
+  }
+
+  void _onClockChanged() {
+    // Skip rebuilds when the formatted text is unchanged (e.g. second-level
+    // refreshes for a minute-level format).
+    final formatted = _dateFormat.format(_clock.now);
+    if (formatted == _formattedNow) return;
+    setState(() {
+      _now = _clock.now;
+      _formattedNow = formatted;
+    });
   }
 
   @override
@@ -95,11 +132,5 @@ class _DateTimeWidgetState extends State<DateTimeWidget> {
     }
     
     return Text(formattedText, style: widget.textStyle);
-  }
-
-  void _refreshTime() {
-    setState(() {
-      _now = DateTime.now();
-    });
   }
 }

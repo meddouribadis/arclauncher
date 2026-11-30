@@ -39,7 +39,7 @@ class LTvLauncherAboutDialog extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: Image.asset("assets/icon.png", height: 72),
       ),
-      applicationLegalese: "Developed by Badis Meddouri\nBased on LTvLauncher © 2026 LeanBitLab",
+      applicationLegalese: "Copyright © 2026 Arc Launcher",
       children: [
         SizedBox(height: 24),
         Text(localizations.textAboutDialog("https://github.com/meddouribadis/arclauncher"))

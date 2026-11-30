@@ -28,15 +28,37 @@ class FLauncherChannel {
 
   static const _watchNextMaxItems = 50;
 
+  static VoidCallback? _homePressedHandler;
+  static VoidCallback? _clockChangedHandler;
+
   /// Called when HOME is pressed while the launcher is already on screen.
-  static void setHomePressedHandler(VoidCallback? onHomePressed) =>
-      _methodChannel.setMethodCallHandler(
-        onHomePressed == null
-            ? null
-            : (call) async {
-                if (call.method == 'homePressed') onHomePressed();
-              },
-      );
+  static void setHomePressedHandler(VoidCallback? onHomePressed) {
+    _homePressedHandler = onHomePressed;
+    _syncMethodCallHandler();
+  }
+
+  /// Called when the system clock changes (NTP sync, manual set, timezone).
+  static void setClockChangedHandler(VoidCallback? onClockChanged) {
+    _clockChangedHandler = onClockChanged;
+    _syncMethodCallHandler();
+  }
+
+  /// Both events share the method channel, whose call handler is a single
+  /// slot; dispatch every known method from one installed handler.
+  static void _syncMethodCallHandler() {
+    if (_homePressedHandler == null && _clockChangedHandler == null) {
+      _methodChannel.setMethodCallHandler(null);
+      return;
+    }
+    _methodChannel.setMethodCallHandler((call) async {
+      switch (call.method) {
+        case 'homePressed':
+          _homePressedHandler?.call();
+        case 'clockChanged':
+          _clockChangedHandler?.call();
+      }
+    });
+  }
 
   Future<List<Map<dynamic, dynamic>>> getApplications() async {
     List<Map<dynamic, dynamic>>? applications = await _methodChannel.invokeListMethod("getApplications");
@@ -70,6 +92,12 @@ class FLauncherChannel {
 
   Future<bool> checkForGetContentAvailability() async =>
       await _methodChannel.invokeMethod("checkForGetContentAvailability");
+
+  /// Picks a single file through the system file explorer (ACTION_GET_CONTENT)
+  /// and returns its content URI, or null when the user cancels or no explorer
+  /// can handle the request.
+  Future<String?> pickFileViaFileExplorer(String mimeType) async =>
+      await _methodChannel.invokeMethod<String>("pickFileViaFileExplorer", mimeType);
 
   Future<Map<String, dynamic>> getActiveNetworkInformation() async {
     Map<dynamic, dynamic> map = await _methodChannel.invokeMethod("getActiveNetworkInformation");
@@ -141,6 +169,38 @@ class FLauncherChannel {
   Future<List<Map<String, dynamic>>> getMediaStoreVideos() async {
     List<Map<dynamic, dynamic>>? videos = await _methodChannel.invokeListMethod("getMediaStoreVideos");
     return videos?.map((e) => e.cast<String, dynamic>()).toList() ?? [];
+  }
+
+  /// Installed Projectivy wallpaper provider plugins (e.g. Aerial Views).
+  Future<List<Map<String, dynamic>>> getWallpaperProviders() async {
+    List<Map<dynamic, dynamic>>? providers =
+        await _methodChannel.invokeListMethod("getWallpaperProviders");
+    return providers?.map((e) => e.cast<String, dynamic>()).toList() ?? [];
+  }
+
+  /// Opens the settings screen of the provider plugin with this uuid, when it
+  /// declares a settingsActivity.
+  Future<bool> openWallpaperProviderSettings(String uuid) async =>
+      await _methodChannel.invokeMethod<bool>("openWallpaperProviderSettings", uuid) ?? false;
+
+  /// Fetches one random usable wallpaper from the selected provider plugin.
+  /// Video wallpapers stream by [PluginWallpaper.uri] (never copied into
+  /// memory); image wallpapers come back as [PluginWallpaper.bytes]. An empty
+  /// [PluginWallpaper.type] means the provider had nothing to offer.
+  Future<PluginWallpaper> getPluginWallpaper(String uuid) async {
+    try {
+      final result = await _methodChannel.invokeMethod('getPluginWallpaper', uuid);
+      if (result is Map) {
+        final type = result['type'] as String? ?? '';
+        if (type == 'video') {
+          return PluginWallpaper(type: type, uri: result['uri'] as String?);
+        }
+        return PluginWallpaper(type: type, bytes: result['bytes'] as Uint8List? ?? Uint8List(0));
+      }
+      return PluginWallpaper();
+    } on PlatformException {
+      return PluginWallpaper();
+    }
   }
 
   Future<Uint8List?> getMediaStoreVideoThumbnail(int id, {String? path}) async {
@@ -236,4 +296,14 @@ class FLauncherChannel {
   /// Delete the cached Watch Next images so they are loaded from their providers again
   Future<void> clearWatchNextImageCache() async =>
       await _methodChannel.invokeMethod('clearWatchNextImageCache');
+}
+
+/// One wallpaper handed over by a Projectivy provider plugin.
+class PluginWallpaper {
+  /// "image", "video" or empty when the provider had nothing to offer.
+  final String type;
+  final String? uri;
+  final Uint8List? bytes;
+
+  const PluginWallpaper({this.type = "", this.uri, this.bytes});
 }

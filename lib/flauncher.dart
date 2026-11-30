@@ -125,6 +125,7 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
                   bytes: hasHeroBackdrop ? heroBytes : null,
                   size: screenSize,
                   dpr: dpr,
+                  scale: settingsService.heroBackdropScale,
                   neighbors: hasHeroBackdrop ? _heroNeighborPosters(watchNextService) : const [],
                 );
                 return Stack(
@@ -211,7 +212,7 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
             selector: (_, launcherState, settings, wallpaperService) => (
               launcherState.appGridFocused,
               settings.backgroundBlurDisabled,
-              wallpaperService.wallpaperVideoFile != null,
+              wallpaperService.hasVideoBackground,
             ),
             builder: (_, data, __) {
               final (appGridFocused, blurDisabled, hasVideoWallpaper) = data;
@@ -729,6 +730,17 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
   Widget _wallpaper(BuildContext context, WallpaperService wallpaperService) {
     final screenSize = MediaQuery.sizeOf(context);
     final dpr = MediaQuery.devicePixelRatioOf(context);
+    final pluginVideoUri = wallpaperService.pluginWallpaperVideoUri;
+    if (pluginVideoUri != null) {
+      return SizedBox(
+        width: screenSize.width,
+        height: screenSize.height,
+        child: WallpaperVideoBackground(
+          key: ValueKey("background_video_${wallpaperService.wallpaperRevision}"),
+          uri: pluginVideoUri,
+        ),
+      );
+    }
     final videoFile = wallpaperService.wallpaperVideoFile;
     if (videoFile != null) {
       return SizedBox(
@@ -852,6 +864,7 @@ class _HeroBackdropTextures {
   final Uint8List bytes;
   final Size size;
   final double dpr;
+  final double scale;
   bool _disposed = false;
 
   _HeroBackdropTextures({
@@ -861,6 +874,7 @@ class _HeroBackdropTextures {
     required this.bytes,
     required this.size,
     required this.dpr,
+    required this.scale,
   });
 
   void dispose() {
@@ -883,6 +897,7 @@ class _HeroBackdropBaker extends ChangeNotifier {
   Uint8List? _requestedBytes;
   Size _requestedSize = Size.zero;
   double _requestedDpr = 1.0;
+  double _requestedScale = 0.5;
   bool _baking = false;
 
   _HeroBackdropTextures? get textures => _current;
@@ -892,21 +907,27 @@ class _HeroBackdropBaker extends ChangeNotifier {
       (_current == null ||
           !identical(_requestedBytes, _current!.bytes) ||
           _requestedSize != _current!.size ||
-          _requestedDpr != _current!.dpr);
+          _requestedDpr != _current!.dpr ||
+          _requestedScale != _current!.scale);
 
   void update({
     required Uint8List? bytes,
     required Size size,
     required double dpr,
+    double scale = 0.5,
     List<Uint8List> neighbors = const [],
   }) {
     _neighbors = neighbors;
-    if (identical(bytes, _requestedBytes) && size == _requestedSize && dpr == _requestedDpr) {
+    if (identical(bytes, _requestedBytes) &&
+        size == _requestedSize &&
+        dpr == _requestedDpr &&
+        scale == _requestedScale) {
       return;
     }
     _requestedBytes = bytes;
     _requestedSize = size;
     _requestedDpr = dpr;
+    _requestedScale = scale;
     _prefetchTimer?.cancel();
 
     if (bytes == null || size.width <= 0 || size.height <= 0) {
@@ -950,12 +971,14 @@ class _HeroBackdropBaker extends ChangeNotifier {
         final bytes = _requestedBytes!;
         final size = _requestedSize;
         final dpr = _requestedDpr;
+        final scale = _requestedScale;
 
         final prefetched = _prefetched.firstWhereOrNull(
-          (t) => identical(t.bytes, bytes) && t.size == size && t.dpr == dpr,
+          (t) => identical(t.bytes, bytes) && t.size == size && t.dpr == dpr && t.scale == scale,
         );
         _prefetched.remove(prefetched);
-        final baked = prefetched ?? await _bakeTextures(bytes, size, dpr, () => identical(bytes, _requestedBytes));
+        final baked =
+            prefetched ?? await _bakeTextures(bytes, size, dpr, scale, () => identical(bytes, _requestedBytes));
         if (baked == null) {
           continue;
         }
@@ -967,7 +990,7 @@ class _HeroBackdropBaker extends ChangeNotifier {
         final old = _current;
         _current = baked;
         if (old != null) {
-          if (old.size == size && old.dpr == dpr && _neighbors.any((b) => identical(b, old.bytes))) {
+          if (old.size == size && old.dpr == dpr && old.scale == scale && _neighbors.any((b) => identical(b, old.bytes))) {
             _prefetched.add(old);
           } else {
             _scheduleDispose(old);
@@ -990,14 +1013,14 @@ class _HeroBackdropBaker extends ChangeNotifier {
     _baking = true;
     try {
       _prefetched.removeWhere((t) {
-        final stale = t.size != current.size || t.dpr != current.dpr || !_neighbors.any((b) => identical(b, t.bytes));
+        final stale = t.size != current.size || t.dpr != current.dpr || t.scale != current.scale || !_neighbors.any((b) => identical(b, t.bytes));
         if (stale) _scheduleDispose(t);
         return stale;
       });
       for (final bytes in _neighbors) {
         if (_needsBake) break;
         if (identical(bytes, current.bytes) || _prefetched.any((t) => identical(t.bytes, bytes))) continue;
-        final baked = await _bakeTextures(bytes, current.size, current.dpr, () => !_needsBake);
+        final baked = await _bakeTextures(bytes, current.size, current.dpr, current.scale, () => !_needsBake);
         if (baked != null) {
           _prefetched.add(baked);
           // Skia only submits the bake's GPU work with the next frame; render one now,
@@ -1016,6 +1039,7 @@ class _HeroBackdropBaker extends ChangeNotifier {
     Uint8List bytes,
     Size size,
     double dpr,
+    double scale,
     bool Function() stillWanted,
   ) async {
     final pxSize = Size((size.width * dpr).roundToDouble(), (size.height * dpr).roundToDouble());
@@ -1034,18 +1058,24 @@ class _HeroBackdropBaker extends ChangeNotifier {
       return null;
     }
 
-    // 1. Full-screen hero background with cinematic scrim
+    // 1. Full-screen hero background with cinematic scrim. Baked at the
+    // user-selected scale: the scrim darkens it and it sits behind posters
+    // and UI, so reduced resolution is invisible in practice, while the
+    // texture bytes (and their re-upload on surface recreation) drop
+    // quadratically with the scale.
+    final heroPx = Size(pxSize.width * scale, pxSize.height * scale);
     final heroRecorder = ui.PictureRecorder();
     final heroCanvas = Canvas(heroRecorder);
-    paintImage(canvas: heroCanvas, rect: Offset.zero & pxSize, image: source, fit: BoxFit.cover);
-    const _CinematicScrimPainter().paint(heroCanvas, pxSize);
+    paintImage(canvas: heroCanvas, rect: Offset.zero & heroPx, image: source, fit: BoxFit.cover);
+    const _CinematicScrimPainter().paint(heroCanvas, heroPx);
     final heroPicture = heroRecorder.endRecording();
-    final heroImage = heroPicture.toImageSync(pxSize.width.toInt(), pxSize.height.toInt());
+    final heroImage = heroPicture.toImageSync(heroPx.width.toInt(), heroPx.height.toInt());
     heroPicture.dispose();
 
-    // 2. Dock blur snapshot (960x540)
-    final double targetWidth = min(size.width * dpr, 960.0);
-    final double targetHeight = min(size.height * dpr, 540.0);
+    // 2. Dock blur snapshot (480x270, sigma 5). The heavy blur hides the
+    // reduced resolution entirely; quarter of the previous byte count.
+    final double targetWidth = min(size.width * dpr, 960.0 * scale);
+    final double targetHeight = min(size.height * dpr, 540.0 * scale);
     final pxWidth = targetWidth.round();
     final pxHeight = targetHeight.round();
     final blurRect = Rect.fromLTWH(0, 0, pxWidth.toDouble(), pxHeight.toDouble());
@@ -1068,7 +1098,7 @@ class _HeroBackdropBaker extends ChangeNotifier {
     final dockImage = dockPicture.toImageSync(pxWidth, pxHeight);
     dockPicture.dispose();
 
-    // 3. App grid blur snapshot (960x540, sigma 10)
+    // 3. App grid blur snapshot (480x270, sigma 10)
     final gridRecorder = ui.PictureRecorder();
     final gridCanvas = Canvas(gridRecorder);
     final gridPaint = Paint()
@@ -1094,6 +1124,7 @@ class _HeroBackdropBaker extends ChangeNotifier {
       bytes: bytes,
       size: size,
       dpr: dpr,
+      scale: scale,
     );
   }
 

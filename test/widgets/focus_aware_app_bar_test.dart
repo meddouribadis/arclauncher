@@ -1,3 +1,4 @@
+import 'package:arclauncher/providers/clock_service.dart';
 import 'package:arclauncher/providers/launcher_state.dart';
 import 'package:arclauncher/providers/settings_service.dart';
 import 'package:arclauncher/widgets/focus_aware_app_bar.dart';
@@ -35,6 +36,7 @@ void main() {
         providers: [
           ChangeNotifierProvider<SettingsService>.value(value: settingsService),
           ChangeNotifierProvider<LauncherState>.value(value: launcherState),
+          ChangeNotifierProvider<ClockService>.value(value: ClockService()),
         ],
         child: MaterialApp(
           home: Scaffold(
