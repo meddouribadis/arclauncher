@@ -329,7 +329,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String textAboutDialog(String repoUrl) {
-    return 'Arc Launcher là ứng dụng màn hình chính mã nguồn mở dành cho Android TV, được tùy chỉnh từ FLauncher.\n\nDo Meddouri Badis phát triển.\nMã nguồn tại $repoUrl.';
+    return 'Arc Launcher là ứng dụng màn hình chính mã nguồn mở dành cho Android TV, dựa trên LTvLauncher.\n\nMã nguồn tại $repoUrl.';
   }
 
   @override

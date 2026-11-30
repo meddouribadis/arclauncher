@@ -99,7 +99,7 @@
   "updateInstallPermissionBody": "Cho phép Arc Launcher cài ứng dụng không rõ nguồn gốc, rồi thử cập nhật lại.",
   "updateOpenPermissionSettingsButton": "Mở cài đặt quyền",
   "updateErrorGeneric": "Không thể kiểm tra cập nhật. Vui lòng thử lại.",
-  "textAboutDialog": "Arc Launcher là ứng dụng màn hình chính mã nguồn mở dành cho Android TV, được tùy chỉnh từ FLauncher.\n\nDo Meddouri Badis phát triển.\nMã nguồn tại {repoUrl}.",
+  "textAboutDialog": "Arc Launcher là ứng dụng màn hình chính mã nguồn mở dành cho Android TV, dựa trên LTvLauncher.\n\nMã nguồn tại {repoUrl}.",
   "textEmptyCategory": "Danh mục này đang trống.",
   "time": "Giờ",
   "titleStatusBarSettingsPage": "Chọn nội dung hiển thị trên thanh trạng thái",
