@@ -211,6 +211,20 @@ void main() async {
       expect(sharedPreferences.getInt("time_based_night_start_hour"), 20);
     });
   });
+  group("dock shadow", () {
+    test("is enabled by default", () {
+      expect(settingsService.dockShadowEnabled, isTrue);
+    });
+
+    test("persists the choice", () async {
+      await settingsService.setDockShadowEnabled(false);
+      expect(settingsService.dockShadowEnabled, isFalse);
+
+      await settingsService.setDockShadowEnabled(true);
+      expect(settingsService.dockShadowEnabled, isTrue);
+    });
+  });
+
   group("heroBackdropScale", () {
     test("defaults to 0.5 (balanced)", () {
       expect(settingsService.heroBackdropScale, 0.5);

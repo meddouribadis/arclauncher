@@ -113,7 +113,9 @@ class WallpaperService extends ChangeNotifier {
 
   FLauncherGradient get gradient => FLauncherGradients.all.firstWhere(
     (gradient) => gradient.uuid == _settingsService.gradientUuid,
-    orElse: () => FLauncherGradients.saintPetersburg,
+    // Default backdrop: dark slate, so white text and the glass dock read
+    // well out of the box on TV panels.
+    orElse: () => FLauncherGradients.viciousStance,
   );
 
   WallpaperService(this._settingsService) : _wallpaper = null {

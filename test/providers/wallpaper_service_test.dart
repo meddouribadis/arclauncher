@@ -142,7 +142,7 @@ void main() {
       await untilCalled(pathProviderPlatform.getApplicationDocumentsPath());
       final gradient = wallpaperService.gradient;
 
-      expect(gradient, FLauncherGradients.saintPetersburg);
+      expect(gradient, FLauncherGradients.viciousStance);
     });
 
     test("with uuid from settings", () async {

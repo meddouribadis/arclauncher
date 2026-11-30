@@ -160,7 +160,7 @@ class SettingsService extends ChangeNotifier {
 
   bool get dockDarkBackground => _sharedPreferences.getBool(_dockDarkBackground) ?? false;
 
-  bool get dockShadowEnabled => _sharedPreferences.getBool(_dockShadowEnabled) ?? false;
+  bool get dockShadowEnabled => _sharedPreferences.getBool(_dockShadowEnabled) ?? true;
 
   bool get showFocusBorders => _sharedPreferences.getBool(_showFocusBorders) ?? true;
 
