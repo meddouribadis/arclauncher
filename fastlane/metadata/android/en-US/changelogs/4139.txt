@@ -1,0 +1,5 @@
+- Added Openverse and Projectivy provider plugins as wallpaper sources, grouped behind a dedicated sources page with a single active source selector.
+- Added configurable wallpaper day/night switch hours and a system file explorer wallpaper picker.
+- Watch Next cards now show the source app and episode metadata.
+- Performance: launcher queries and icon loads moved off the main thread, hero backdrop textures baked at reduced resolution with a new quality option.
+- Clock resyncs on system time changes, new darker default gradient and dock shadow enabled by default.
