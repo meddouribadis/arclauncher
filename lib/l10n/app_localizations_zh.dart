@@ -319,6 +319,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get unsplashSlideshow => 'Unsplash 幻灯片';
 
   @override
+  String get localSlideshowEnable => '显示文件夹中的照片';
+
+  @override
+  String get localSlideshowFolder => '照片文件夹';
+
+  @override
+  String get localSlideshowFolderEmpty => '此文件夹中没有照片。将保留当前壁纸。';
+
+  @override
+  String get localSlideshowFolderUnreadable => '无法读取此文件夹。请检查路径和照片访问权限。将保留当前壁纸。';
+
+  @override
   String get unsplashEnable => '显示 Unsplash 照片';
 
   @override
