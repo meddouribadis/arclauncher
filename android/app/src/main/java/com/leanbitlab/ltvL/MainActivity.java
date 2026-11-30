@@ -1129,6 +1129,9 @@ public class MainActivity extends FlutterActivity {
                 TvContract.WatchNextPrograms._ID,
                 TvContract.WatchNextPrograms.COLUMN_TITLE,
                 TvContract.WatchNextPrograms.COLUMN_SHORT_DESCRIPTION,
+                TvContract.WatchNextPrograms.COLUMN_EPISODE_TITLE,
+                TvContract.WatchNextPrograms.COLUMN_SEASON_DISPLAY_NUMBER,
+                TvContract.WatchNextPrograms.COLUMN_EPISODE_DISPLAY_NUMBER,
                 TvContract.WatchNextPrograms.COLUMN_POSTER_ART_URI,
                 TvContract.WatchNextPrograms.COLUMN_THUMBNAIL_URI,
                 TvContract.WatchNextPrograms.COLUMN_PACKAGE_NAME,
@@ -1159,6 +1162,9 @@ public class MainActivity extends FlutterActivity {
                             int idIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms._ID);
                             int titleIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_TITLE);
                             int descIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_SHORT_DESCRIPTION);
+                            int episodeTitleIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_EPISODE_TITLE);
+                            int seasonNumberIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_SEASON_DISPLAY_NUMBER);
+                            int episodeNumberIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_EPISODE_DISPLAY_NUMBER);
                             int posterIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_POSTER_ART_URI);
                             int thumbIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_THUMBNAIL_URI);
                             int pkgIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_PACKAGE_NAME);
@@ -1185,6 +1191,12 @@ public class MainActivity extends FlutterActivity {
                             item.put("title", title);
                             item.put("description", (descIndex >= 0 && !cursor.isNull(descIndex))
                                 ? cursor.getString(descIndex) : null);
+                            item.put("episodeTitle", (episodeTitleIndex >= 0 && !cursor.isNull(episodeTitleIndex))
+                                ? cursor.getString(episodeTitleIndex) : null);
+                            item.put("seasonNumber", (seasonNumberIndex >= 0 && !cursor.isNull(seasonNumberIndex))
+                                ? cursor.getString(seasonNumberIndex) : null);
+                            item.put("episodeNumber", (episodeNumberIndex >= 0 && !cursor.isNull(episodeNumberIndex))
+                                ? cursor.getString(episodeNumberIndex) : null);
                             item.put("posterUri", posterUri);
                             item.put("packageName", (pkgIndex >= 0 && !cursor.isNull(pkgIndex))
                                 ? cursor.getString(pkgIndex) : null);
