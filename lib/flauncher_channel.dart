@@ -28,15 +28,37 @@ class FLauncherChannel {
 
   static const _watchNextMaxItems = 50;
 
+  static VoidCallback? _homePressedHandler;
+  static VoidCallback? _clockChangedHandler;
+
   /// Called when HOME is pressed while the launcher is already on screen.
-  static void setHomePressedHandler(VoidCallback? onHomePressed) =>
-      _methodChannel.setMethodCallHandler(
-        onHomePressed == null
-            ? null
-            : (call) async {
-                if (call.method == 'homePressed') onHomePressed();
-              },
-      );
+  static void setHomePressedHandler(VoidCallback? onHomePressed) {
+    _homePressedHandler = onHomePressed;
+    _syncMethodCallHandler();
+  }
+
+  /// Called when the system clock changes (NTP sync, manual set, timezone).
+  static void setClockChangedHandler(VoidCallback? onClockChanged) {
+    _clockChangedHandler = onClockChanged;
+    _syncMethodCallHandler();
+  }
+
+  /// Both events share the method channel, whose call handler is a single
+  /// slot; dispatch every known method from one installed handler.
+  static void _syncMethodCallHandler() {
+    if (_homePressedHandler == null && _clockChangedHandler == null) {
+      _methodChannel.setMethodCallHandler(null);
+      return;
+    }
+    _methodChannel.setMethodCallHandler((call) async {
+      switch (call.method) {
+        case 'homePressed':
+          _homePressedHandler?.call();
+        case 'clockChanged':
+          _clockChangedHandler?.call();
+      }
+    });
+  }
 
   Future<List<Map<dynamic, dynamic>>> getApplications() async {
     List<Map<dynamic, dynamic>>? applications = await _methodChannel.invokeListMethod("getApplications");
