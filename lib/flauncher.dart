@@ -130,11 +130,17 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
                 return Stack(
                   children: [
                     // Crossfade between wallpapers (each one has a revision-based key).
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 1500),
-                      child: hasHeroBackdrop
-                          ? const SizedBox.shrink(key: ValueKey('occluded_wallpaper'))
-                          : _wallpaper(context, wallpaperService),
+                    ListenableBuilder(
+                      listenable: _heroBackdropBaker,
+                      builder: (context, _) => AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 1500),
+                        child: hasHeroBackdrop &&
+                                _heroBackdropBaker.textures?.hero != null
+                            ? const SizedBox.shrink(
+                                key: ValueKey('occluded_wallpaper'),
+                              )
+                            : _wallpaper(context, wallpaperService),
+                      ),
                     ),
                     // Hero items crossfade once baked simultaneously with dock blur.
                     AnimatedSwitcher(
