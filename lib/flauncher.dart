@@ -989,18 +989,23 @@ class _HeroBackdropBaker extends ChangeNotifier {
       return null;
     }
 
-    // 1. Full-screen hero background with cinematic scrim
+    // 1. Full-screen hero background with cinematic scrim.
+    // Baked at half resolution: the scrim darkens it and it sits behind
+    // posters and UI, so the quality difference is invisible, while the
+    // texture bytes (and their re-upload on surface recreation) drop 4x.
+    final heroPx = Size(pxSize.width / 2, pxSize.height / 2);
     final heroRecorder = ui.PictureRecorder();
     final heroCanvas = Canvas(heroRecorder);
-    paintImage(canvas: heroCanvas, rect: Offset.zero & pxSize, image: source, fit: BoxFit.cover);
-    const _CinematicScrimPainter().paint(heroCanvas, pxSize);
+    paintImage(canvas: heroCanvas, rect: Offset.zero & heroPx, image: source, fit: BoxFit.cover);
+    const _CinematicScrimPainter().paint(heroCanvas, heroPx);
     final heroPicture = heroRecorder.endRecording();
-    final heroImage = heroPicture.toImageSync(pxSize.width.toInt(), pxSize.height.toInt());
+    final heroImage = heroPicture.toImageSync(heroPx.width.toInt(), heroPx.height.toInt());
     heroPicture.dispose();
 
-    // 2. Dock blur snapshot (960x540, sigma 5)
-    final double targetWidth = min(size.width * dpr, 960.0);
-    final double targetHeight = min(size.height * dpr, 540.0);
+    // 2. Dock blur snapshot (480x270, sigma 5). The heavy blur hides the
+    // reduced resolution entirely; quarter of the previous byte count.
+    final double targetWidth = min(size.width * dpr, 480.0);
+    final double targetHeight = min(size.height * dpr, 270.0);
     final pxWidth = targetWidth.round();
     final pxHeight = targetHeight.round();
     final blurRect = Rect.fromLTWH(0, 0, pxWidth.toDouble(), pxHeight.toDouble());
@@ -1023,7 +1028,7 @@ class _HeroBackdropBaker extends ChangeNotifier {
     final dockImage = dockPicture.toImageSync(pxWidth, pxHeight);
     dockPicture.dispose();
 
-    // 3. App grid blur snapshot (960x540, sigma 10)
+    // 3. App grid blur snapshot (480x270, sigma 10)
     final gridRecorder = ui.PictureRecorder();
     final gridCanvas = Canvas(gridRecorder);
     final gridPaint = Paint()
