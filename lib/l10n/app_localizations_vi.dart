@@ -73,6 +73,16 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get browseFiles => 'Duyệt tệp';
+  String get wallpaperProviderSettings => 'Cài đặt nhà cung cấp';
+
+  @override
+  String get wallpaperPluginsNone => 'Không';
+
+  @override
+  String get wallpaperPlugins => 'Plugin hình nền';
+
+  @override
+  String get noWallpaperPlugins => 'Không có plugin hình nền nào được cài đặt';
 
   @override
   String get backButtonAction => 'Chức năng nút Quay lại';

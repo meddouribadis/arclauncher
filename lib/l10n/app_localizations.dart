@@ -235,6 +235,29 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Browse files'**
   String get browseFiles;
+  /// No description provided for @wallpaperProviderSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider settings'**
+  String get wallpaperProviderSettings;
+
+  /// No description provided for @wallpaperPluginsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get wallpaperPluginsNone;
+
+  /// No description provided for @wallpaperPlugins.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallpaper plugins'**
+  String get wallpaperPlugins;
+
+  /// No description provided for @noWallpaperPlugins.
+  ///
+  /// In en, this message translates to:
+  /// **'No wallpaper plugins installed'**
+  String get noWallpaperPlugins;
 
   /// No description provided for @backButtonAction.
   ///

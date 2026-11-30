@@ -326,6 +326,15 @@ class SettingsService extends ChangeNotifier {
 
   Future<void> setTimeBasedNightStartHour(int value) async {
     await _sharedPreferences.setInt("time_based_night_start_hour", value);
+  /// Uuid of the selected Projectivy wallpaper provider plugin, null = none.
+  String? get wallpaperProviderUuid => _sharedPreferences.getString("wallpaper_provider_uuid");
+
+  Future<void> setWallpaperProviderUuid(String? value) async {
+    if (value == null) {
+      await _sharedPreferences.remove("wallpaper_provider_uuid");
+    } else {
+      await _sharedPreferences.setString("wallpaper_provider_uuid", value);
+    }
     notifyListeners();
   }
 

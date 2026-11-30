@@ -171,6 +171,38 @@ class FLauncherChannel {
     return videos?.map((e) => e.cast<String, dynamic>()).toList() ?? [];
   }
 
+  /// Installed Projectivy wallpaper provider plugins (e.g. Aerial Views).
+  Future<List<Map<String, dynamic>>> getWallpaperProviders() async {
+    List<Map<dynamic, dynamic>>? providers =
+        await _methodChannel.invokeListMethod("getWallpaperProviders");
+    return providers?.map((e) => e.cast<String, dynamic>()).toList() ?? [];
+  }
+
+  /// Opens the settings screen of the provider plugin with this uuid, when it
+  /// declares a settingsActivity.
+  Future<bool> openWallpaperProviderSettings(String uuid) async =>
+      await _methodChannel.invokeMethod<bool>("openWallpaperProviderSettings", uuid) ?? false;
+
+  /// Fetches one random usable wallpaper from the selected provider plugin.
+  /// Video wallpapers stream by [PluginWallpaper.uri] (never copied into
+  /// memory); image wallpapers come back as [PluginWallpaper.bytes]. An empty
+  /// [PluginWallpaper.type] means the provider had nothing to offer.
+  Future<PluginWallpaper> getPluginWallpaper(String uuid) async {
+    try {
+      final result = await _methodChannel.invokeMethod('getPluginWallpaper', uuid);
+      if (result is Map) {
+        final type = result['type'] as String? ?? '';
+        if (type == 'video') {
+          return PluginWallpaper(type: type, uri: result['uri'] as String?);
+        }
+        return PluginWallpaper(type: type, bytes: result['bytes'] as Uint8List? ?? Uint8List(0));
+      }
+      return PluginWallpaper();
+    } on PlatformException {
+      return PluginWallpaper();
+    }
+  }
+
   Future<Uint8List?> getMediaStoreVideoThumbnail(int id, {String? path}) async {
     try {
       return await _methodChannel.invokeMethod<Uint8List>(
@@ -264,4 +296,14 @@ class FLauncherChannel {
   /// Delete the cached Watch Next images so they are loaded from their providers again
   Future<void> clearWatchNextImageCache() async =>
       await _methodChannel.invokeMethod('clearWatchNextImageCache');
+}
+
+/// One wallpaper handed over by a Projectivy provider plugin.
+class PluginWallpaper {
+  /// "image", "video" or empty when the provider had nothing to offer.
+  final String type;
+  final String? uri;
+  final Uint8List? bytes;
+
+  const PluginWallpaper({this.type = "", this.uri, this.bytes});
 }

@@ -53,6 +53,22 @@ class WallpaperService extends ChangeNotifier {
   Timer? _redditDebounce;
   File? _redditFile;
 
+  // Projectivy wallpaper provider plugin (see #67): one fetch every 30
+  // minutes, zero work while no provider is selected.
+  static const Duration pluginWallpaperRefresh = Duration(minutes: 30);
+  File? _pluginWallpaperFile;
+  Timer? _pluginTimer;
+  String? _lastPluginUuid;
+  String? _pluginWallpaperVideoUri;
+
+  /// Current plugin video wallpaper, streamed from the provider; only exposed
+  /// while a provider is selected.
+  String? get pluginWallpaperVideoUri =>
+      _settingsService.wallpaperProviderUuid != null ? _pluginWallpaperVideoUri : null;
+
+  /// Whether any video wallpaper (local or plugin) covers the screen.
+  bool get hasVideoBackground => wallpaperVideoFile != null || pluginWallpaperVideoUri != null;
+
   static const Duration redditConfigDebounce = Duration(seconds: 3);
 
   /// Credit to display while the Reddit wallpaper is on screen.
@@ -121,6 +137,12 @@ class WallpaperService extends ChangeNotifier {
       _updateTimerState();
       _updateWallpaper();
     }
+    final pluginUuid = _settingsService.wallpaperProviderUuid;
+    if (_initialized && pluginUuid != _lastPluginUuid) {
+      _lastPluginUuid = pluginUuid;
+      _updatePluginState();
+      _updateWallpaper(force: true);
+    }
     if (_initialized && _slideshowConfig != _lastSlideshowConfig) {
       _lastSlideshowConfig = _slideshowConfig;
       _updateSlideshowState();
@@ -147,6 +169,7 @@ class WallpaperService extends ChangeNotifier {
     _slideshowTimer?.cancel();
     _redditTimer?.cancel();
     _redditDebounce?.cancel();
+    _pluginTimer?.cancel();
     super.dispose();
   }
 
@@ -162,15 +185,18 @@ class WallpaperService extends ChangeNotifier {
     _slideshowFile = newestCachedImage(_slideshow.cacheDir);
     _redditSlideshow = RedditSlideshow(Directory("${directory.path}/reddit_slideshow"));
     _redditFile = newestCachedImage(_redditSlideshow.cacheDir);
+    _pluginWallpaperFile = File("${directory.path}/wallpaper_plugin");
     _initialized = true;
 
     _lastTimeBasedConfig = _timeBasedConfig;
     _lastSlideshowConfig = _slideshowConfig;
     _lastRedditConfig = _redditConfig;
+    _lastPluginUuid = _settingsService.wallpaperProviderUuid;
     _updateWallpaper();
     _updateTimerState();
     _updateSlideshowState();
     _updateRedditState();
+    _updatePluginState();
   }
 
   void _updateSlideshowState() {
@@ -228,6 +254,45 @@ class WallpaperService extends ChangeNotifier {
     _updateWallpaper(force: true);
   }
 
+  void _updatePluginState() {
+    _pluginTimer?.cancel();
+    _pluginTimer = null;
+    final uuid = _settingsService.wallpaperProviderUuid;
+    if (uuid == null || !_initialized) {
+      _pluginWallpaperVideoUri = null;
+      return;
+    }
+    _pluginTimer = Timer.periodic(pluginWallpaperRefresh, (_) => _advancePluginWallpaper());
+    final file = _pluginWallpaperFile;
+    // Reuse the cached wallpaper after a reboot unless it is missing or already due for a change.
+    if (file == null ||
+        !file.existsSync() ||
+        DateTime.now().difference(file.lastModifiedSync()) >= pluginWallpaperRefresh) {
+      _advancePluginWallpaper();
+    }
+  }
+
+  Future<void> _advancePluginWallpaper() async {
+    final uuid = _settingsService.wallpaperProviderUuid;
+    if (uuid == null || !_initialized) return;
+    final wallpaper = await _channel.getPluginWallpaper(uuid);
+    // The selection may have changed while the fetch was in flight.
+    if (_settingsService.wallpaperProviderUuid != uuid) return;
+
+    if (wallpaper.type == "video" && (wallpaper.uri?.isNotEmpty ?? false)) {
+      _pluginWallpaperVideoUri = wallpaper.uri;
+      _updateWallpaper(force: true);
+      return;
+    }
+    if (wallpaper.type != "image" || (wallpaper.bytes?.isEmpty ?? true)) return;
+
+    _pluginWallpaperVideoUri = null;
+    final file = _pluginWallpaperFile;
+    if (file == null) return;
+    await file.writeAsBytes(wallpaper.bytes!, flush: true);
+    _updateWallpaper(force: true);
+  }
+
   void _updateTimerState() {
     final enabled = _settingsService.timeBasedWallpaperEnabled;
     if (enabled && (_timer == null || !_timer!.isActive)) {
@@ -242,6 +307,7 @@ class WallpaperService extends ChangeNotifier {
     if (!isInitialized) return null;
     if (_settingsService.redditWallpaperEnabled) return null;
     if (_settingsService.unsplashSlideshowEnabled) return null;
+    if (_settingsService.wallpaperProviderUuid != null) return null;
 
     final isDay = isDayTime(DateTime.now());
     final enabled = _settingsService.timeBasedWallpaperEnabled;
@@ -291,7 +357,14 @@ class WallpaperService extends ChangeNotifier {
 
     final slideshowFile = _slideshowFile;
     final redditFile = _redditFile;
-    if (_settingsService.redditWallpaperEnabled && redditFile != null && redditFile.existsSync()) {
+    final pluginFile = _pluginWallpaperFile;
+    final pluginVideoUri = pluginWallpaperVideoUri;
+    if (pluginVideoUri != null) {
+      // The plugin video background covers the screen instead of an image.
+      newWallpaper = null;
+    } else if (_settingsService.wallpaperProviderUuid != null && pluginFile != null && pluginFile.existsSync()) {
+      newWallpaper = FileImage(pluginFile);
+    } else if (_settingsService.redditWallpaperEnabled && redditFile != null && redditFile.existsSync()) {
       newWallpaper = FileImage(redditFile);
     } else if (_settingsService.unsplashSlideshowEnabled && slideshowFile != null && slideshowFile.existsSync()) {
       newWallpaper = FileImage(slideshowFile);

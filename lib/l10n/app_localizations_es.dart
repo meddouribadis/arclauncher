@@ -73,6 +73,17 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get browseFiles => 'Examinar archivos';
+  String get wallpaperProviderSettings => 'Ajustes del proveedor';
+
+  @override
+  String get wallpaperPluginsNone => 'Ninguno';
+
+  @override
+  String get wallpaperPlugins => 'Complementos de fondo de pantalla';
+
+  @override
+  String get noWallpaperPlugins =>
+      'No hay complementos de fondo de pantalla instalados';
 
   @override
   String get backButtonAction => 'Acción del botón \'Atrás\'';

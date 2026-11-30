@@ -20,9 +20,11 @@ package com.omeda.arc;
 
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.content.pm.*;
 import android.graphics.Bitmap;
@@ -36,6 +38,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.Looper;
 import android.provider.MediaStore;
 import android.provider.Settings;
@@ -67,6 +70,10 @@ import io.flutter.plugin.common.BinaryMessenger;
 import io.flutter.plugin.common.EventChannel;
 import io.flutter.plugin.common.MethodChannel;
 
+import tv.projectivy.plugin.wallpaperprovider.api.Event;
+import tv.projectivy.plugin.wallpaperprovider.api.IWallpaperProviderService;
+import tv.projectivy.plugin.wallpaperprovider.api.Wallpaper;
+
 import java.io.ByteArrayOutputStream;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -83,7 +90,10 @@ import java.util.Map;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.concurrent.Callable;
+import java.util.Random;
 import java.util.concurrent.CompletionService;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.ExecutorService;
@@ -104,6 +114,8 @@ public class MainActivity extends FlutterActivity {
     private static final String PERMISSION_READ_TV_LISTINGS = "android.permission.READ_TV_LISTINGS";
     private static final int REQUEST_CODE_READ_TV_LISTINGS = 1001;
     private static final String COLUMN_ASPECT_RATIO = "aspect_ratio";
+    // Projectivy wallpaper provider plugin contract (see issue #67).
+    private static final String WALLPAPER_PROVIDER_ACTION = "tv.projectivy.plugin.WALLPAPER_PROVIDER";
     private static final int WATCH_NEXT_MIN_IMAGE_WIDTH = 1920;
     private static final int WATCH_NEXT_CACHE_MIN_WIDTH = 320;
     private static final long WATCH_NEXT_CACHE_MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000;
@@ -208,6 +220,16 @@ public class MainActivity extends FlutterActivity {
                         result.success(null);
                     }
                 }
+                case "getWallpaperProviders" -> result.success(getWallpaperProviders());
+                case "getPluginWallpaper" -> {
+                    String uuid = (String) call.arguments();
+                    imageExecutor.execute(() -> {
+                        Map<String, Object> wallpaper = getPluginWallpaper(uuid);
+                        mainHandler.post(() -> result.success(wallpaper));
+                    });
+                }
+                case "openWallpaperProviderSettings" ->
+                        result.success(openWallpaperProviderSettings((String) call.arguments()));
                 case "startAmbientMode" -> result.success(startAmbientMode());
                 case "getActiveNetworkInformation" -> result.success(getActiveNetworkInformation());
                 case "getDailyWifiUsage" -> {
@@ -662,6 +684,147 @@ public class MainActivity extends FlutterActivity {
             return;
         }
         super.onActivityResult(requestCode, resultCode, data);
+     * Lists installed Projectivy wallpaper provider plugins (e.g. Aerial Views)
+     * so they can be used as a wallpaper source. The plugin contract:
+     * a service answering action tv.projectivy.plugin.WALLPAPER_PROVIDER with
+     * apiVersion / uuid / name meta-data.
+     */
+    private List<Map<String, Serializable>> getWallpaperProviders() {
+        List<Map<String, Serializable>> providers = new ArrayList<>();
+        Intent intent = new Intent(WALLPAPER_PROVIDER_ACTION);
+        List<ResolveInfo> services = getPackageManager().queryIntentServices(intent, 0);
+
+        for (ResolveInfo resolveInfo : services) {
+            ServiceInfo serviceInfo = resolveInfo.serviceInfo;
+            if (serviceInfo == null) {
+                continue;
+            }
+            Bundle metaData = serviceInfo.metaData;
+            String uuid = metaData == null ? null : metaData.getString("uuid");
+            if (uuid == null || uuid.isEmpty()) {
+                continue;
+            }
+
+            Map<String, Serializable> provider = new HashMap<>();
+            provider.put("packageName", serviceInfo.packageName);
+            // "name" meta-data is often a @string resource id; fall back to the service label.
+            Object name = metaData.get("name");
+            provider.put("name", name instanceof String s ? s : serviceInfo.loadLabel(getPackageManager()).toString());
+            provider.put("uuid", uuid);
+            provider.put("apiVersion", metaData.containsKey("apiVersion") ? metaData.getInt("apiVersion") : 0);
+            provider.put("settingsActivity", metaData.getString("settingsActivity"));
+            providers.add(provider);
+        }
+        return providers;
+    }
+
+    private ResolveInfo findWallpaperProvider(String uuid) {
+        if (uuid == null || uuid.isEmpty()) {
+            return null;
+        }
+        List<ResolveInfo> services =
+                getPackageManager().queryIntentServices(new Intent(WALLPAPER_PROVIDER_ACTION), 0);
+        for (ResolveInfo resolveInfo : services) {
+            if (resolveInfo.serviceInfo == null || resolveInfo.serviceInfo.metaData == null) {
+                continue;
+            }
+            if (uuid.equals(resolveInfo.serviceInfo.metaData.getString("uuid"))) {
+                return resolveInfo;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Binds the selected wallpaper provider plugin, asks it for wallpapers on a
+     * TimeElapsed event, picks a random usable item and returns it. Runs on the
+     * image executor: the bind round-trip and any byte read never touch the
+     * main thread. The connection is released as soon as the item is read, so
+     * no cross-app binding is held on screen.
+     *
+     * Videos stream by uri (never copied into memory); images come back as
+     * bytes (content:// or https).
+     */
+    private Map<String, Object> getPluginWallpaper(String uuid) {
+        ResolveInfo provider = findWallpaperProvider(uuid);
+        if (provider == null || provider.serviceInfo == null) {
+            return new HashMap<>();
+        }
+
+        Intent serviceIntent = new Intent(WALLPAPER_PROVIDER_ACTION)
+                .setComponent(new ComponentName(provider.serviceInfo.packageName, provider.serviceInfo.name));
+
+        CompletableFuture<IWallpaperProviderService> serviceFuture = new CompletableFuture<>();
+        ServiceConnection connection = new ServiceConnection() {
+            @Override
+            public void onServiceConnected(ComponentName name, IBinder binder) {
+                serviceFuture.complete(IWallpaperProviderService.Stub.asInterface(binder));
+            }
+
+            @Override
+            public void onServiceDisconnected(ComponentName name) {
+            }
+        };
+
+        if (!bindService(serviceIntent, connection, Context.BIND_AUTO_CREATE)) {
+            return new HashMap<>();
+        }
+
+        try {
+            IWallpaperProviderService service = serviceFuture.get(10, TimeUnit.SECONDS);
+            // WallpaperType.IMAGE / WallpaperType.VIDEO
+            List<Wallpaper> usable = new ArrayList<>();
+            for (Wallpaper wallpaper : service.getWallpapers(Event.TimeElapsed.INSTANCE)) {
+                if (wallpaper != null && !wallpaper.getUri().isEmpty()
+                        && (wallpaper.getType() == 0 || wallpaper.getType() == 4)) {
+                    usable.add(wallpaper);
+                }
+            }
+            if (usable.isEmpty()) {
+                return new HashMap<>();
+            }
+            Wallpaper chosen = usable.get(new Random().nextInt(usable.size()));
+            Map<String, Object> result = new HashMap<>();
+            if (chosen.getType() == 4) {
+                // Video: hand the uri to the player, no download.
+                result.put("type", "video");
+                result.put("uri", chosen.getUri());
+            } else {
+                String uri = chosen.getUri();
+                result.put("type", "image");
+                result.put("bytes", uri.startsWith("content://") ? loadContentUriImage(uri) : downloadImage(uri));
+            }
+            return result;
+        } catch (Exception e) {
+            android.util.Log.e("MainActivity", "Error fetching plugin wallpaper", e);
+            return new HashMap<>();
+        } finally {
+            unbindService(connection);
+        }
+    }
+
+    /**
+     * Opens the settingsActivity of the provider plugin matching the given uuid,
+     * so the user can configure the provider itself (e.g. Aerial Views
+     * playlists). The activity name may be relative to the provider package.
+     */
+    private boolean openWallpaperProviderSettings(String uuid) {
+        ResolveInfo provider = findWallpaperProvider(uuid);
+        if (provider == null || provider.serviceInfo == null) {
+            return false;
+        }
+        String settingsActivity = provider.serviceInfo.metaData == null
+                ? null
+                : provider.serviceInfo.metaData.getString("settingsActivity");
+        if (settingsActivity == null || settingsActivity.isEmpty()) {
+            return false;
+        }
+        if (settingsActivity.startsWith(".")) {
+            settingsActivity = provider.serviceInfo.packageName + settingsActivity;
+        }
+        Intent intent = new Intent();
+        intent.setComponent(new ComponentName(provider.serviceInfo.packageName, settingsActivity));
+        return tryStartActivity(intent);
     }
 
     private boolean isDefaultLauncher() {

@@ -198,7 +198,7 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
             selector: (_, launcherState, settings, wallpaperService) => (
               launcherState.appGridFocused,
               settings.backgroundBlurDisabled,
-              wallpaperService.wallpaperVideoFile != null,
+              wallpaperService.hasVideoBackground,
             ),
             builder: (_, data, __) {
               final (appGridFocused, blurDisabled, hasVideoWallpaper) = data;
@@ -673,6 +673,17 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
   Widget _wallpaper(BuildContext context, WallpaperService wallpaperService) {
     final screenSize = MediaQuery.sizeOf(context);
     final dpr = MediaQuery.devicePixelRatioOf(context);
+    final pluginVideoUri = wallpaperService.pluginWallpaperVideoUri;
+    if (pluginVideoUri != null) {
+      return SizedBox(
+        width: screenSize.width,
+        height: screenSize.height,
+        child: WallpaperVideoBackground(
+          key: ValueKey("background_video_${wallpaperService.wallpaperRevision}"),
+          uri: pluginVideoUri,
+        ),
+      );
+    }
     final videoFile = wallpaperService.wallpaperVideoFile;
     if (videoFile != null) {
       return SizedBox(

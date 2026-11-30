@@ -73,6 +73,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get browseFiles => '浏览文件';
+  String get wallpaperProviderSettings => '提供者设置';
+
+  @override
+  String get wallpaperPluginsNone => '无';
+
+  @override
+  String get wallpaperPlugins => '壁纸插件';
+
+  @override
+  String get noWallpaperPlugins => '未安装壁纸插件';
 
   @override
   String get backButtonAction => '返回键操作';

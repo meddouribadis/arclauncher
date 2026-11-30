@@ -73,6 +73,16 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get browseFiles => 'Dosyalara göz at';
+  String get wallpaperProviderSettings => 'Sağlayıcı ayarları';
+
+  @override
+  String get wallpaperPluginsNone => 'Yok';
+
+  @override
+  String get wallpaperPlugins => 'Duvar kağıdı eklentileri';
+
+  @override
+  String get noWallpaperPlugins => 'Yüklü duvar kağıdı eklentisi yok';
 
   @override
   String get backButtonAction => 'Geri tuşu eylemi';

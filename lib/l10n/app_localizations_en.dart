@@ -73,6 +73,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get browseFiles => 'Browse files';
+  String get wallpaperProviderSettings => 'Provider settings';
+
+  @override
+  String get wallpaperPluginsNone => 'None';
+
+  @override
+  String get wallpaperPlugins => 'Wallpaper plugins';
+
+  @override
+  String get noWallpaperPlugins => 'No wallpaper plugins installed';
 
   @override
   String get backButtonAction => 'Back button action';
