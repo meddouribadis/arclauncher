@@ -98,7 +98,7 @@
     "updateInstallPermissionBody": "Arc Launcher'ın bilinmeyen uygulamaları yüklemesine izin verin, ardından güncellemeyi yeniden deneyin.",
     "updateOpenPermissionSettingsButton": "İzin ayarlarını aç",
     "updateErrorGeneric": "Güncelleme denetimi başarısız oldu. Lütfen tekrar deneyin.",
-    "textAboutDialog": "Arc Launcher, FLauncher tabanlı, Android TV için özelleştirilmiş açık kaynaklı bir başlatıcıdır.\n\nGeliştiren: Meddouri Badis.\nKaynak kodu {repoUrl} adresinde mevcuttur.",
+    "textAboutDialog": "Arc Launcher, LTvLauncher tabanlı, Android TV için açık kaynaklı bir başlatıcıdır.\n\nKaynak kodu {repoUrl} adresinde mevcuttur.",
     "textEmptyCategory": "Bu kategori boş.",
     "time": "Saat",
     "titleStatusBarSettingsPage": "Durum çubuğunda gösterilecekleri seçin",

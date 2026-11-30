@@ -321,7 +321,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String textAboutDialog(String repoUrl) {
-    return 'Arc Launcher 是一款基于 FLauncher 为 Android TV 定制的开源启动器。\n\n由 Meddouri Badis 开发。\n源代码位于 $repoUrl。';
+    return 'Arc Launcher 是一款基于 LTvLauncher 的 Android TV 开源启动器。\n\n源代码位于 $repoUrl。';
   }
 
   @override

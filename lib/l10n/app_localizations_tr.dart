@@ -329,7 +329,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String textAboutDialog(String repoUrl) {
-    return 'Arc Launcher, FLauncher tabanlı, Android TV için özelleştirilmiş açık kaynaklı bir başlatıcıdır.\n\nGeliştiren: Meddouri Badis.\nKaynak kodu $repoUrl adresinde mevcuttur.';
+    return 'Arc Launcher, LTvLauncher tabanlı, Android TV için açık kaynaklı bir başlatıcıdır.\n\nKaynak kodu $repoUrl adresinde mevcuttur.';
   }
 
   @override

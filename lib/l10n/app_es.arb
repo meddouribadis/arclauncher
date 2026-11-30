@@ -148,7 +148,7 @@
     "updateInstallPermissionBody": "Permite que Arc Launcher instale apps desconocidas y vuelve a intentar la actualización.",
     "updateOpenPermissionSettingsButton": "Abrir ajustes de permisos",
     "updateErrorGeneric": "La actualización falló. Inténtalo de nuevo.",
-    "textAboutDialog": "Arc Launcher es un lanzador de código abierto personalizado para Android TV, basado en FLauncher.\n\nDesarrollado por Meddouri Badis.\nCódigo fuente disponible en {repoUrl}.",
+    "textAboutDialog": "Arc Launcher es un lanzador de código abierto para Android TV, basado en LTvLauncher.\n\nCódigo fuente disponible en {repoUrl}.",
     "@textAboutDialog": {
         "placeholders": {
             "repoUrl": {
