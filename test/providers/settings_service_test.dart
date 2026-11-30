@@ -211,6 +211,21 @@ void main() async {
       expect(sharedPreferences.getInt("time_based_night_start_hour"), 20);
     });
   });
+  group("heroBackdropScale", () {
+    test("defaults to 0.5 (balanced)", () {
+      expect(settingsService.heroBackdropScale, 0.5);
+    });
+
+    test("persists all choices", () async {
+      await settingsService.setHeroBackdropScale(1.0);
+      expect(settingsService.heroBackdropScale, 1.0);
+      expect(sharedPreferences.getDouble("hero_backdrop_scale"), 1.0);
+
+      await settingsService.setHeroBackdropScale(0.25);
+      expect(settingsService.heroBackdropScale, 0.25);
+    });
+  });
+
   group("wallpaper source selector", () {
     test("enabling a source disables the others", () async {
       await settingsService.setRedditWallpaperEnabled(true);

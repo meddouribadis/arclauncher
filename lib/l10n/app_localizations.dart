@@ -128,6 +128,48 @@ abstract class AppLocalizations {
   /// **'Alphabetical'**
   String get alphabetical;
 
+  /// No description provided for @heroBackdropQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Hero backdrop quality'**
+  String get heroBackdropQuality;
+
+  /// No description provided for @heroBackdropQualityFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get heroBackdropQualityFull;
+
+  /// No description provided for @heroBackdropQualityFullDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharp backdrop, highest memory and resume cost'**
+  String get heroBackdropQualityFullDescription;
+
+  /// No description provided for @heroBackdropQualityBalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced (recommended)'**
+  String get heroBackdropQualityBalanced;
+
+  /// No description provided for @heroBackdropQualityBalancedDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Half resolution: visually identical on TV, 4x smaller textures'**
+  String get heroBackdropQualityBalancedDescription;
+
+  /// No description provided for @heroBackdropQualityPerformance.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance'**
+  String get heroBackdropQualityPerformance;
+
+  /// No description provided for @heroBackdropQualityPerformanceDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Quarter resolution: smallest memory footprint'**
+  String get heroBackdropQualityPerformanceDescription;
+
   /// No description provided for @wallpaperDynamicSources.
   ///
   /// In en, this message translates to:

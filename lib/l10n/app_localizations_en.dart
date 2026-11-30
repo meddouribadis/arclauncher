@@ -21,6 +21,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alphabetical => 'Alphabetical';
 
   @override
+  String get heroBackdropQuality => 'Hero backdrop quality';
+
+  @override
+  String get heroBackdropQualityFull => 'Full';
+
+  @override
+  String get heroBackdropQualityFullDescription =>
+      'Sharp backdrop, highest memory and resume cost';
+
+  @override
+  String get heroBackdropQualityBalanced => 'Balanced (recommended)';
+
+  @override
+  String get heroBackdropQualityBalancedDescription =>
+      'Half resolution: visually identical on TV, 4x smaller textures';
+
+  @override
+  String get heroBackdropQualityPerformance => 'Performance';
+
+  @override
+  String get heroBackdropQualityPerformanceDescription =>
+      'Quarter resolution: smallest memory footprint';
+
+  @override
   String get wallpaperDynamicSources => 'Dynamic sources';
 
   @override

@@ -21,6 +21,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get alphabetical => '按字母顺序';
 
   @override
+  String get heroBackdropQuality => 'Hero 背景质量';
+
+  @override
+  String get heroBackdropQualityFull => '完整';
+
+  @override
+  String get heroBackdropQualityFullDescription => '清晰背景，内存和恢复成本最高';
+
+  @override
+  String get heroBackdropQualityBalanced => '均衡（推荐）';
+
+  @override
+  String get heroBackdropQualityBalancedDescription => '半分辨率：电视上视觉相同，纹理小 4 倍';
+
+  @override
+  String get heroBackdropQualityPerformance => '性能';
+
+  @override
+  String get heroBackdropQualityPerformanceDescription => '四分之一分辨率：内存占用最小';
+
+  @override
   String get wallpaperDynamicSources => '动态源';
 
   @override

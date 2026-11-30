@@ -144,6 +144,20 @@ class SettingsService extends ChangeNotifier {
 
   int get watchNextMaxItems => _sharedPreferences.getInt(_watchNextMaxItems) ?? 0;
 
+  /// Hero backdrop bake scale (1.0 = full resolution). Lower values shrink the
+  /// baked textures, cutting GPU memory and the re-upload burst when the
+  /// surface is recreated on resume. Defaults to 0.5: the backdrop sits
+  /// behind a dark scrim, which makes full resolution indistinguishable on
+  /// TV hardware.
+  static const List<double> heroBackdropScaleChoices = [1.0, 0.5, 0.25];
+
+  double get heroBackdropScale => _sharedPreferences.getDouble("hero_backdrop_scale") ?? 0.5;
+
+  Future<void> setHeroBackdropScale(double value) async {
+    await _sharedPreferences.setDouble("hero_backdrop_scale", value);
+    notifyListeners();
+  }
+
   bool get dockDarkBackground => _sharedPreferences.getBool(_dockDarkBackground) ?? false;
 
   bool get dockShadowEnabled => _sharedPreferences.getBool(_dockShadowEnabled) ?? false;

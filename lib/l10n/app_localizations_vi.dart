@@ -21,6 +21,30 @@ class AppLocalizationsVi extends AppLocalizations {
   String get alphabetical => 'Theo bảng chữ cái';
 
   @override
+  String get heroBackdropQuality => 'Chất lượng nền hero';
+
+  @override
+  String get heroBackdropQualityFull => 'Đầy đủ';
+
+  @override
+  String get heroBackdropQualityFullDescription =>
+      'Nền sắc nét, tốn bộ nhớ và chi phí tiếp tục cao nhất';
+
+  @override
+  String get heroBackdropQualityBalanced => 'Cân bằng (khuyên dùng)';
+
+  @override
+  String get heroBackdropQualityBalancedDescription =>
+      'Nửa độ phân giải: giống hệt trên TV, texture nhỏ hơn 4 lần';
+
+  @override
+  String get heroBackdropQualityPerformance => 'Hiệu năng';
+
+  @override
+  String get heroBackdropQualityPerformanceDescription =>
+      'Một phần tư độ phân giải: ít bộ nhớ nhất';
+
+  @override
   String get wallpaperDynamicSources => 'Nguồn động';
 
   @override

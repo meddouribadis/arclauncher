@@ -1964,6 +1964,13 @@ class MockSettingsService extends _i1.Mock implements _i18.SettingsService {
       ) as int);
 
   @override
+  double get heroBackdropScale => (super.noSuchMethod(
+        Invocation.getter(#heroBackdropScale),
+        returnValue: 0.0,
+        returnValueForMissingStub: 0.0,
+      ) as double);
+
+  @override
   bool get dockDarkBackground => (super.noSuchMethod(
         Invocation.getter(#dockDarkBackground),
         returnValue: false,
@@ -2166,6 +2173,16 @@ class MockSettingsService extends _i1.Mock implements _i18.SettingsService {
         returnValue: false,
         returnValueForMissingStub: false,
       ) as bool);
+
+  @override
+  _i10.Future<void> setHeroBackdropScale(double? value) => (super.noSuchMethod(
+        Invocation.method(
+          #setHeroBackdropScale,
+          [value],
+        ),
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
 
   @override
   _i10.Future<void> setFocusBorderThickness(double? value) =>

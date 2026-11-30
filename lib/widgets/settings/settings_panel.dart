@@ -32,6 +32,7 @@ import 'package:arclauncher/widgets/settings/wallpaper_hour_page.dart';
 import 'package:arclauncher/widgets/settings/wallpaper_providers_page.dart';
 import 'package:arclauncher/widgets/settings/wifi_usage_period_page.dart';
 import 'package:arclauncher/widgets/settings/wallpaper_sources_page.dart';
+import 'package:arclauncher/widgets/settings/hero_backdrop_quality_page.dart';
 import 'package:arclauncher/widgets/settings/back_button_action_page.dart';
 import 'package:arclauncher/widgets/settings/date_time_format_page.dart';
 import 'package:arclauncher/widgets/settings/app_details_page.dart';
@@ -117,6 +118,8 @@ class _SettingsPanelState extends State<SettingsPanel> {
                       return _FastPageRoute(builder: (_) => const RedditSubredditsPanelPage());
                     case WallpaperSourcesPage.routeName:
                       return _FastPageRoute(builder: (_) => WallpaperSourcesPage());
+                    case HeroBackdropQualityPage.routeName:
+                      return _FastPageRoute(builder: (_) => HeroBackdropQualityPage());
                     case ApplicationsPanelPage.routeName:
                       return _FastPageRoute(builder: (_) => ApplicationsPanelPage());
                     case LauncherSectionsPanelPage.routeName:

@@ -21,6 +21,30 @@ class AppLocalizationsTr extends AppLocalizations {
   String get alphabetical => 'Alfabetik';
 
   @override
+  String get heroBackdropQuality => 'Hero arka plan kalitesi';
+
+  @override
+  String get heroBackdropQualityFull => 'Tam';
+
+  @override
+  String get heroBackdropQualityFullDescription =>
+      'Keskin arka plan, en yüksek bellek ve devam maliyeti';
+
+  @override
+  String get heroBackdropQualityBalanced => 'Dengeli (önerilen)';
+
+  @override
+  String get heroBackdropQualityBalancedDescription =>
+      'Yarım çözünürlük: TV\'de aynı görünür, 4 kat küçük dokular';
+
+  @override
+  String get heroBackdropQualityPerformance => 'Performans';
+
+  @override
+  String get heroBackdropQualityPerformanceDescription =>
+      'Çeyrek çözünürlük: en az bellek kullanımı';
+
+  @override
   String get wallpaperDynamicSources => 'Dinamik kaynaklar';
 
   @override
