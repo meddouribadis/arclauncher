@@ -18,9 +18,9 @@
 
 import 'dart:async';
 
-import 'package:flauncher/providers/reddit_slideshow.dart';
-import 'package:flauncher/providers/unsplash_slideshow.dart';
-import 'package:flauncher/widgets/settings/back_button_actions.dart';
+import 'package:arclauncher/providers/reddit_slideshow.dart';
+import 'package:arclauncher/providers/unsplash_slideshow.dart';
+import 'package:arclauncher/widgets/settings/back_button_actions.dart';
 import 'package:flutter/material.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -144,9 +144,23 @@ class SettingsService extends ChangeNotifier {
 
   int get watchNextMaxItems => _sharedPreferences.getInt(_watchNextMaxItems) ?? 0;
 
+  /// Hero backdrop bake scale (1.0 = full resolution). Lower values shrink the
+  /// baked textures, cutting GPU memory and the re-upload burst when the
+  /// surface is recreated on resume. Defaults to 0.5: the backdrop sits
+  /// behind a dark scrim, which makes full resolution indistinguishable on
+  /// TV hardware.
+  static const List<double> heroBackdropScaleChoices = [1.0, 0.5, 0.25];
+
+  double get heroBackdropScale => _sharedPreferences.getDouble("hero_backdrop_scale") ?? 0.5;
+
+  Future<void> setHeroBackdropScale(double value) async {
+    await _sharedPreferences.setDouble("hero_backdrop_scale", value);
+    notifyListeners();
+  }
+
   bool get dockDarkBackground => _sharedPreferences.getBool(_dockDarkBackground) ?? false;
 
-  bool get dockShadowEnabled => _sharedPreferences.getBool(_dockShadowEnabled) ?? false;
+  bool get dockShadowEnabled => _sharedPreferences.getBool(_dockShadowEnabled) ?? true;
 
   bool get showFocusBorders => _sharedPreferences.getBool(_showFocusBorders) ?? true;
 
@@ -313,6 +327,53 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Hour at which the day wallpaper takes over; the night wallpaper follows
+  /// [timeBasedNightStartHour]. Defaults keep the historical 06:00-18:00 split.
+  int get timeBasedDayStartHour => _sharedPreferences.getInt("time_based_day_start_hour") ?? 6;
+
+  int get timeBasedNightStartHour => _sharedPreferences.getInt("time_based_night_start_hour") ?? 18;
+
+  Future<void> setTimeBasedDayStartHour(int value) async {
+    await _sharedPreferences.setInt("time_based_day_start_hour", value);
+    notifyListeners();
+  }
+
+  Future<void> setTimeBasedNightStartHour(int value) async {
+    await _sharedPreferences.setInt("time_based_night_start_hour", value);
+    notifyListeners();
+  }
+
+  /// Uuid of the selected Projectivy wallpaper provider plugin, null = none.
+  String? get wallpaperProviderUuid => _sharedPreferences.getString("wallpaper_provider_uuid");
+
+  Future<void> setWallpaperProviderUuid(String? value) async {
+    if (value == null) {
+      await _sharedPreferences.remove("wallpaper_provider_uuid");
+    } else {
+      await _sharedPreferences.setString("wallpaper_provider_uuid", value);
+      await _disableOtherWallpaperSources(keep: "plugins");
+    }
+    notifyListeners();
+  }
+
+  /// Dynamic wallpaper sources act as a selector: enabling one disables the
+  /// others, so no background source keeps downloading wallpapers it can
+  /// never display. [keep] is the source being enabled.
+  Future<void> _disableOtherWallpaperSources({required String keep}) async {
+    if (keep != "unsplash") {
+      await _sharedPreferences.setBool("unsplash_slideshow_enabled", false);
+    }
+    if (keep != "reddit") {
+      await _sharedPreferences.setBool("reddit_wallpaper_enabled", false);
+    }
+    if (keep != "openverse") {
+      await _sharedPreferences.setBool("openverse_slideshow_enabled", false);
+    }
+    if (keep != "plugins") {
+      await _sharedPreferences.remove("wallpaper_provider_uuid");
+    }
+  }
+
   /// Each user brings their own Unsplash API access key (Demo apps are limited to 50 requests/hour).
   String get unsplashAccessKey => _sharedPreferences.getString("unsplash_access_key") ?? "";
 
@@ -337,6 +398,33 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Openverse slideshow: keyless, CC-licensed source (api.openverse.org).
+  bool get openverseSlideshowEnabled => _sharedPreferences.getBool("openverse_slideshow_enabled") ?? false;
+
+  static const List<int> openverseIntervalChoices = [5, 10, 30, 60];
+
+  int get openverseIntervalMinutes => _sharedPreferences.getInt("openverse_interval_minutes") ?? 10;
+
+  String get openverseQuery => _sharedPreferences.getString("openverse_query") ?? "nature landscape";
+
+  Future<void> setOpenverseSlideshowEnabled(bool value) async {
+    await _sharedPreferences.setBool("openverse_slideshow_enabled", value);
+    if (value) {
+      await _disableOtherWallpaperSources(keep: "openverse");
+    }
+    notifyListeners();
+  }
+
+  Future<void> setOpenverseIntervalMinutes(int minutes) async {
+    await _sharedPreferences.setInt("openverse_interval_minutes", minutes);
+    notifyListeners();
+  }
+
+  Future<void> setOpenverseQuery(String query) async {
+    await _sharedPreferences.setString("openverse_query", query);
+    notifyListeners();
+  }
+
   /// Slideshow sources: search keywords, "topics:ID,ID" or "collections:ID,ID".
   /// Slideshow category keys (see slideshowSources) used from 6h to 18h, and the rest of the time.
   List<String> get unsplashDaySources =>
@@ -353,7 +441,7 @@ class SettingsService extends ChangeNotifier {
   Future<void> setUnsplashSlideshowEnabled(bool enabled) async {
     await _sharedPreferences.setBool("unsplash_slideshow_enabled", enabled);
     if (enabled) {
-      await _sharedPreferences.setBool("reddit_wallpaper_enabled", false);
+      await _disableOtherWallpaperSources(keep: "unsplash");
     }
     notifyListeners();
   }
@@ -370,7 +458,7 @@ class SettingsService extends ChangeNotifier {
   Future<void> setRedditWallpaperEnabled(bool enabled) async {
     await _sharedPreferences.setBool("reddit_wallpaper_enabled", enabled);
     if (enabled) {
-      await _sharedPreferences.setBool("unsplash_slideshow_enabled", false);
+      await _disableOtherWallpaperSources(keep: "reddit");
     }
     notifyListeners();
   }

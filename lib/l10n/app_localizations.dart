@@ -128,6 +128,60 @@ abstract class AppLocalizations {
   /// **'Alphabetical'**
   String get alphabetical;
 
+  /// No description provided for @heroBackdropQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Hero backdrop quality'**
+  String get heroBackdropQuality;
+
+  /// No description provided for @heroBackdropQualityFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get heroBackdropQualityFull;
+
+  /// No description provided for @heroBackdropQualityFullDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharp backdrop, highest memory and resume cost'**
+  String get heroBackdropQualityFullDescription;
+
+  /// No description provided for @heroBackdropQualityBalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced (recommended)'**
+  String get heroBackdropQualityBalanced;
+
+  /// No description provided for @heroBackdropQualityBalancedDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Half resolution: visually identical on TV, 4x smaller textures'**
+  String get heroBackdropQualityBalancedDescription;
+
+  /// No description provided for @heroBackdropQualityPerformance.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance'**
+  String get heroBackdropQualityPerformance;
+
+  /// No description provided for @heroBackdropQualityPerformanceDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Quarter resolution: smallest memory footprint'**
+  String get heroBackdropQualityPerformanceDescription;
+
+  /// No description provided for @wallpaperDynamicSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Dynamic sources'**
+  String get wallpaperDynamicSources;
+
+  /// No description provided for @wallpaperSourceActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get wallpaperSourceActive;
+
   /// No description provided for @appCardHighlightAnimation.
   ///
   /// In en, this message translates to:
@@ -229,6 +283,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hide status bar in grid'**
   String get hideStatusBarInGrid;
+
+  /// No description provided for @browseFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse files'**
+  String get browseFiles;
+
+  /// No description provided for @wallpaperProviderSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider settings'**
+  String get wallpaperProviderSettings;
+
+  /// No description provided for @wallpaperPluginsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get wallpaperPluginsNone;
+
+  /// No description provided for @wallpaperPlugins.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallpaper plugins'**
+  String get wallpaperPlugins;
+
+  /// No description provided for @noWallpaperPlugins.
+  ///
+  /// In en, this message translates to:
+  /// **'No wallpaper plugins installed'**
+  String get noWallpaperPlugins;
 
   /// No description provided for @backButtonAction.
   ///
@@ -617,7 +701,7 @@ abstract class AppLocalizations {
   /// No description provided for @textAboutDialog.
   ///
   /// In en, this message translates to:
-  /// **'Arc Launcher is a customized open-source launcher for Android TV, based on FLauncher.\n\nDeveloped by Meddouri Badis.\nSource code available at {repoUrl}.'**
+  /// **'Arc Launcher is an open-source launcher for Android TV, based on LTvLauncher.\n\nSource code available at {repoUrl}.'**
   String textAboutDialog(String repoUrl);
 
   /// No description provided for @textEmptyCategory.
@@ -680,11 +764,53 @@ abstract class AppLocalizations {
   /// **'Add to...'**
   String get withEllipsisAddTo;
 
+  /// No description provided for @dayStartsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Day starts at'**
+  String get dayStartsAt;
+
+  /// No description provided for @nightStartsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Night starts at'**
+  String get nightStartsAt;
+
   /// No description provided for @timeBasedWallpaper.
   ///
   /// In en, this message translates to:
   /// **'Time based wallpaper'**
   String get timeBasedWallpaper;
+
+  /// No description provided for @openverseInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Interval'**
+  String get openverseInterval;
+
+  /// No description provided for @openverseSlideshow.
+  ///
+  /// In en, this message translates to:
+  /// **'Openverse slideshow'**
+  String get openverseSlideshow;
+
+  /// No description provided for @openverseEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable'**
+  String get openverseEnable;
+
+  /// No description provided for @openverseQuery.
+  ///
+  /// In en, this message translates to:
+  /// **'Search query'**
+  String get openverseQuery;
+
+  /// No description provided for @openverseQueryHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Search terms for Openverse images, e.g. \'mountain lake\''**
+  String get openverseQueryHelp;
 
   /// No description provided for @unsplashSlideshow.
   ///

@@ -19,13 +19,13 @@
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
-import 'package:flauncher/flauncher_channel.dart';
-import 'package:flauncher/providers/apps_service.dart';
-import 'package:flauncher/widgets/add_to_category_dialog.dart';
-import 'package:flauncher/widgets/side_panel_dialog.dart';
-import 'package:flauncher/widgets/tv_media_picker.dart';
+import 'package:arclauncher/flauncher_channel.dart';
+import 'package:arclauncher/providers/apps_service.dart';
+import 'package:arclauncher/widgets/add_to_category_dialog.dart';
+import 'package:arclauncher/widgets/side_panel_dialog.dart';
+import 'package:arclauncher/widgets/tv_media_picker.dart';
 import 'package:provider/provider.dart';
-import 'package:flauncher/l10n/app_localizations.dart';
+import 'package:arclauncher/l10n/app_localizations.dart';
 
 import '../models/app.dart';
 import '../models/category.dart';
@@ -234,8 +234,9 @@ onPressed: () async {
                                     final safePackageName = widget.application.packageName
                                         .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
                                     final savedImage = File('${docDir.path}/custom_banner_$safePackageName.png');
-                                    if (await File(media.path).exists()) {
-                                      await File(media.path).copy(savedImage.path);
+                                    final localPath = media.path;
+                                    if (localPath != null && await File(localPath).exists()) {
+                                      await File(localPath).copy(savedImage.path);
                                     } else {
                                       final bytes = await FLauncherChannel().loadContentUriImage(media.uri);
                                       await savedImage.writeAsBytes(bytes, flush: true);

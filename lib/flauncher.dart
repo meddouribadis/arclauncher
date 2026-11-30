@@ -22,27 +22,27 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:collection/collection.dart';
-import 'package:flauncher/actions.dart';
-import 'package:flauncher/custom_traversal_policy.dart';
-import 'package:flauncher/flauncher_channel.dart';
-import 'package:flauncher/providers/apps_service.dart';
-import 'package:flauncher/providers/launcher_state.dart';
-import 'package:flauncher/providers/settings_service.dart';
-import 'package:flauncher/providers/wallpaper_service.dart';
-import 'package:flauncher/providers/watch_next_service.dart';
-import 'package:flauncher/widgets/app_card.dart';
-import 'package:flauncher/widgets/cached_blur_backdrop.dart';
-import 'package:flauncher/widgets/category_clean_row.dart';
-import 'package:flauncher/widgets/category_row.dart';
-import 'package:flauncher/widgets/dock_contour_painter.dart';
-import 'package:flauncher/widgets/launcher_alternative_view.dart';
-import 'package:flauncher/widgets/focus_aware_app_bar.dart';
-import 'package:flauncher/widgets/wallpaper_video_background.dart';
-import 'package:flauncher/widgets/watch_next_row.dart';
+import 'package:arclauncher/actions.dart';
+import 'package:arclauncher/custom_traversal_policy.dart';
+import 'package:arclauncher/flauncher_channel.dart';
+import 'package:arclauncher/providers/apps_service.dart';
+import 'package:arclauncher/providers/launcher_state.dart';
+import 'package:arclauncher/providers/settings_service.dart';
+import 'package:arclauncher/providers/wallpaper_service.dart';
+import 'package:arclauncher/providers/watch_next_service.dart';
+import 'package:arclauncher/widgets/app_card.dart';
+import 'package:arclauncher/widgets/cached_blur_backdrop.dart';
+import 'package:arclauncher/widgets/category_clean_row.dart';
+import 'package:arclauncher/widgets/category_row.dart';
+import 'package:arclauncher/widgets/dock_contour_painter.dart';
+import 'package:arclauncher/widgets/launcher_alternative_view.dart';
+import 'package:arclauncher/widgets/focus_aware_app_bar.dart';
+import 'package:arclauncher/widgets/wallpaper_video_background.dart';
+import 'package:arclauncher/widgets/watch_next_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:provider/provider.dart';
-import 'package:flauncher/l10n/app_localizations.dart';
+import 'package:arclauncher/l10n/app_localizations.dart';
 
 import 'models/app.dart';
 import 'models/category.dart';
@@ -118,6 +118,8 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
                   bytes: hasHeroBackdrop ? heroBytes : null,
                   size: screenSize,
                   dpr: dpr,
+                  scale: settingsService.heroBackdropScale,
+                  neighbors: hasHeroBackdrop ? _heroNeighborPosters(watchNextService) : const [],
                 );
                 return Stack(
                   children: [
@@ -197,7 +199,7 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
             selector: (_, launcherState, settings, wallpaperService) => (
               launcherState.appGridFocused,
               settings.backgroundBlurDisabled,
-              wallpaperService.wallpaperVideoFile != null,
+              wallpaperService.hasVideoBackground,
             ),
             builder: (_, data, __) {
               final (appGridFocused, blurDisabled, hasVideoWallpaper) = data;
@@ -255,6 +257,16 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
     ),
   );
 
+  List<Uint8List> _heroNeighborPosters(WatchNextService service) {
+    final items = service.items;
+    final index = service.activeHeroIndex;
+    return {(index + 1) % items.length, (index - 1 + items.length) % items.length}
+        .where((i) => i != index)
+        .map((i) => service.getCachedPoster(service.getPosterUriForItem(items[i])))
+        .whereType<Uint8List>()
+        .toList();
+  }
+
   void _setAppGridFocused(bool focused) {
     context.read<LauncherState>().setAppGridFocused(focused);
   }
@@ -293,11 +305,13 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
         if (favoriteApps.isNotEmpty || showWatchNextSection) ...[
           SliverToBoxAdapter(
             child: SizedBox(
-              height:
-                  MediaQuery.of(context).size.height -
-                  MediaQuery.of(context).padding.top -
-                  kToolbarHeight -
-                  (reserveWatchNextSpace ? watchNextSpace : 150),
+              height: max(
+                0.0,
+                MediaQuery.of(context).size.height -
+                    MediaQuery.of(context).padding.top -
+                    kToolbarHeight -
+                    (reserveWatchNextSpace ? watchNextSpace : 150),
+              ),
             ),
           ),
           if (showWatchNextSection)
@@ -660,6 +674,17 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
   Widget _wallpaper(BuildContext context, WallpaperService wallpaperService) {
     final screenSize = MediaQuery.sizeOf(context);
     final dpr = MediaQuery.devicePixelRatioOf(context);
+    final pluginVideoUri = wallpaperService.pluginWallpaperVideoUri;
+    if (pluginVideoUri != null) {
+      return SizedBox(
+        width: screenSize.width,
+        height: screenSize.height,
+        child: WallpaperVideoBackground(
+          key: ValueKey("background_video_${wallpaperService.wallpaperRevision}"),
+          uri: pluginVideoUri,
+        ),
+      );
+    }
     final videoFile = wallpaperService.wallpaperVideoFile;
     if (videoFile != null) {
       return SizedBox(
@@ -781,6 +806,9 @@ class _HeroBackdropTextures {
   final ui.Image dockBlur;
   final ui.Image gridBlur;
   final Uint8List bytes;
+  final Size size;
+  final double dpr;
+  final double scale;
   bool _disposed = false;
 
   _HeroBackdropTextures({
@@ -788,6 +816,9 @@ class _HeroBackdropTextures {
     required this.dockBlur,
     required this.gridBlur,
     required this.bytes,
+    required this.size,
+    required this.dpr,
+    required this.scale,
   });
 
   void dispose() {
@@ -802,22 +833,46 @@ class _HeroBackdropTextures {
 class _HeroBackdropBaker extends ChangeNotifier {
   _HeroBackdropTextures? _current;
   final List<_HeroBackdropTextures> _disposedTextures = [];
+  // Neighbours of the active hero, baked while idle: decoding and uploading a
+  // 1080p poster stalls the GPU for ~50 ms on Fire TV, so it must not happen on navigation.
+  final List<_HeroBackdropTextures> _prefetched = [];
+  List<Uint8List> _neighbors = const [];
+  Timer? _prefetchTimer;
   Uint8List? _requestedBytes;
   Size _requestedSize = Size.zero;
   double _requestedDpr = 1.0;
-  Size _currentSize = Size.zero;
-  double _currentDpr = 1.0;
+  double _requestedScale = 0.5;
   bool _baking = false;
 
   _HeroBackdropTextures? get textures => _current;
 
-  void update({required Uint8List? bytes, required Size size, required double dpr}) {
-    if (identical(bytes, _requestedBytes) && size == _requestedSize && dpr == _requestedDpr) {
+  bool get _needsBake =>
+      _requestedBytes != null &&
+      (_current == null ||
+          !identical(_requestedBytes, _current!.bytes) ||
+          _requestedSize != _current!.size ||
+          _requestedDpr != _current!.dpr ||
+          _requestedScale != _current!.scale);
+
+  void update({
+    required Uint8List? bytes,
+    required Size size,
+    required double dpr,
+    double scale = 0.5,
+    List<Uint8List> neighbors = const [],
+  }) {
+    _neighbors = neighbors;
+    if (identical(bytes, _requestedBytes) &&
+        size == _requestedSize &&
+        dpr == _requestedDpr &&
+        scale == _requestedScale) {
       return;
     }
     _requestedBytes = bytes;
     _requestedSize = size;
     _requestedDpr = dpr;
+    _requestedScale = scale;
+    _prefetchTimer?.cancel();
 
     if (bytes == null || size.width <= 0 || size.height <= 0) {
       if (_current != null) {
@@ -825,6 +880,9 @@ class _HeroBackdropBaker extends ChangeNotifier {
           if (_requestedBytes == null && _current != null) {
             _scheduleDispose(_current!);
             _current = null;
+            _prefetched
+              ..forEach(_scheduleDispose)
+              ..clear();
             notifyListeners();
           }
         });
@@ -853,103 +911,34 @@ class _HeroBackdropBaker extends ChangeNotifier {
     if (_baking) return;
     _baking = true;
     try {
-      while (_requestedBytes != null &&
-          (_current == null ||
-              !identical(_requestedBytes, _current!.bytes) ||
-              _requestedSize != _currentSize ||
-              _requestedDpr != _currentDpr)) {
+      while (_needsBake) {
         final bytes = _requestedBytes!;
         final size = _requestedSize;
         final dpr = _requestedDpr;
+        final scale = _requestedScale;
 
-        final pxSize = Size((size.width * dpr).roundToDouble(), (size.height * dpr).roundToDouble());
-        final codec = await ui.instantiateImageCodecWithSize(
-          await ui.ImmutableBuffer.fromUint8List(bytes),
-          getTargetSize: (w, h) {
-            final scale = min(1.0, max(pxSize.width / w, pxSize.height / h));
-            return ui.TargetImageSize(width: (w * scale).round(), height: (h * scale).round());
-          },
+        final prefetched = _prefetched.firstWhereOrNull(
+          (t) => identical(t.bytes, bytes) && t.size == size && t.dpr == dpr && t.scale == scale,
         );
-        final source = (await codec.getNextFrame()).image;
-        codec.dispose();
-
-        if (!identical(bytes, _requestedBytes)) {
-          source.dispose();
+        _prefetched.remove(prefetched);
+        final baked =
+            prefetched ?? await _bakeTextures(bytes, size, dpr, scale, () => identical(bytes, _requestedBytes));
+        if (baked == null) {
           continue;
         }
-
-        // 1. Full-screen hero background with cinematic scrim
-        final heroRecorder = ui.PictureRecorder();
-        final heroCanvas = Canvas(heroRecorder);
-        paintImage(canvas: heroCanvas, rect: Offset.zero & pxSize, image: source, fit: BoxFit.cover);
-        const _CinematicScrimPainter().paint(heroCanvas, pxSize);
-        final heroPicture = heroRecorder.endRecording();
-        final heroImage = heroPicture.toImageSync(pxSize.width.toInt(), pxSize.height.toInt());
-        heroPicture.dispose();
-
-        // 2. Dock blur snapshot (960x540, sigma 5)
-        final double targetWidth = min(size.width * dpr, 960.0);
-        final double targetHeight = min(size.height * dpr, 540.0);
-        final pxWidth = targetWidth.round();
-        final pxHeight = targetHeight.round();
-        final blurRect = Rect.fromLTWH(0, 0, pxWidth.toDouble(), pxHeight.toDouble());
-        final double scaleFactor = pxWidth / size.width;
-
-        final dockRecorder = ui.PictureRecorder();
-        final dockCanvas = Canvas(dockRecorder);
-        final dockPaint = Paint()
-          ..imageFilter = ui.ImageFilter.blur(
-            sigmaX: 5.0 * scaleFactor,
-            sigmaY: 5.0 * scaleFactor,
-            tileMode: TileMode.clamp,
-          );
-        dockCanvas.saveLayer(blurRect, dockPaint);
-        paintImage(canvas: dockCanvas, rect: blurRect, image: source, fit: BoxFit.cover, filterQuality: FilterQuality.low);
-        // Blur the scrimmed hero (what is actually on screen), otherwise the blur looks much brighter.
-        const _CinematicScrimPainter().paint(dockCanvas, blurRect.size);
-        dockCanvas.restore();
-        final dockPicture = dockRecorder.endRecording();
-        final dockImage = dockPicture.toImageSync(pxWidth, pxHeight);
-        dockPicture.dispose();
-
-        // 3. App grid blur snapshot (960x540, sigma 10)
-        final gridRecorder = ui.PictureRecorder();
-        final gridCanvas = Canvas(gridRecorder);
-        final gridPaint = Paint()
-          ..imageFilter = ui.ImageFilter.blur(
-            sigmaX: 10.0 * scaleFactor,
-            sigmaY: 10.0 * scaleFactor,
-            tileMode: TileMode.clamp,
-          );
-        gridCanvas.saveLayer(blurRect, gridPaint);
-        paintImage(canvas: gridCanvas, rect: blurRect, image: source, fit: BoxFit.cover, filterQuality: FilterQuality.low);
-        const _CinematicScrimPainter().paint(gridCanvas, blurRect.size);
-        gridCanvas.restore();
-        final gridPicture = gridRecorder.endRecording();
-        final gridImage = gridPicture.toImageSync(pxWidth, pxHeight);
-        gridPicture.dispose();
-
-        source.dispose();
-
         if (!identical(bytes, _requestedBytes)) {
-          heroImage.dispose();
-          dockImage.dispose();
-          gridImage.dispose();
+          baked.dispose();
           continue;
         }
 
         final old = _current;
-        _current = _HeroBackdropTextures(
-          hero: heroImage,
-          dockBlur: dockImage,
-          gridBlur: gridImage,
-          bytes: bytes,
-        );
-        _currentSize = size;
-        _currentDpr = dpr;
-
+        _current = baked;
         if (old != null) {
-          _scheduleDispose(old);
+          if (old.size == size && old.dpr == dpr && old.scale == scale && _neighbors.any((b) => identical(b, old.bytes))) {
+            _prefetched.add(old);
+          } else {
+            _scheduleDispose(old);
+          }
         }
 
         notifyListeners();
@@ -957,14 +946,140 @@ class _HeroBackdropBaker extends ChangeNotifier {
     } finally {
       _baking = false;
     }
+    // Wait for the hero crossfade to finish so the prefetch does not make it stutter.
+    _prefetchTimer?.cancel();
+    _prefetchTimer = Timer(_kHeroFadeDuration + const Duration(milliseconds: 200), _prefetch);
+  }
+
+  Future<void> _prefetch() async {
+    final current = _current;
+    if (_baking || current == null) return;
+    _baking = true;
+    try {
+      _prefetched.removeWhere((t) {
+        final stale = t.size != current.size || t.dpr != current.dpr || t.scale != current.scale || !_neighbors.any((b) => identical(b, t.bytes));
+        if (stale) _scheduleDispose(t);
+        return stale;
+      });
+      for (final bytes in _neighbors) {
+        if (_needsBake) break;
+        if (identical(bytes, current.bytes) || _prefetched.any((t) => identical(t.bytes, bytes))) continue;
+        final baked = await _bakeTextures(bytes, current.size, current.dpr, current.scale, () => !_needsBake);
+        if (baked != null) {
+          _prefetched.add(baked);
+          // Skia only submits the bake's GPU work with the next frame; render one now,
+          // while idle, rather than on the next navigation.
+          WidgetsBinding.instance.scheduleForcedFrame();
+        }
+      }
+    } finally {
+      _baking = false;
+    }
+    if (_needsBake) _bake();
+  }
+
+  /// Returns null when [stillWanted] turns false after decoding.
+  Future<_HeroBackdropTextures?> _bakeTextures(
+    Uint8List bytes,
+    Size size,
+    double dpr,
+    double scale,
+    bool Function() stillWanted,
+  ) async {
+    final pxSize = Size((size.width * dpr).roundToDouble(), (size.height * dpr).roundToDouble());
+    final codec = await ui.instantiateImageCodecWithSize(
+      await ui.ImmutableBuffer.fromUint8List(bytes),
+      getTargetSize: (w, h) {
+        final scale = min(1.0, max(pxSize.width / w, pxSize.height / h));
+        return ui.TargetImageSize(width: (w * scale).round(), height: (h * scale).round());
+      },
+    );
+    final source = (await codec.getNextFrame()).image;
+    codec.dispose();
+
+    if (!stillWanted()) {
+      source.dispose();
+      return null;
+    }
+
+    // 1. Full-screen hero background with cinematic scrim. Baked at the
+    // user-selected scale: the scrim darkens it and it sits behind posters
+    // and UI, so reduced resolution is invisible in practice, while the
+    // texture bytes (and their re-upload on surface recreation) drop
+    // quadratically with the scale.
+    final heroPx = Size(pxSize.width * scale, pxSize.height * scale);
+    final heroRecorder = ui.PictureRecorder();
+    final heroCanvas = Canvas(heroRecorder);
+    paintImage(canvas: heroCanvas, rect: Offset.zero & heroPx, image: source, fit: BoxFit.cover);
+    const _CinematicScrimPainter().paint(heroCanvas, heroPx);
+    final heroPicture = heroRecorder.endRecording();
+    final heroImage = heroPicture.toImageSync(heroPx.width.toInt(), heroPx.height.toInt());
+    heroPicture.dispose();
+
+    // 2. Dock blur snapshot (480x270, sigma 5). The heavy blur hides the
+    // reduced resolution entirely; quarter of the previous byte count.
+    final double targetWidth = min(size.width * dpr, 960.0 * scale);
+    final double targetHeight = min(size.height * dpr, 540.0 * scale);
+    final pxWidth = targetWidth.round();
+    final pxHeight = targetHeight.round();
+    final blurRect = Rect.fromLTWH(0, 0, pxWidth.toDouble(), pxHeight.toDouble());
+    final double scaleFactor = pxWidth / size.width;
+
+    final dockRecorder = ui.PictureRecorder();
+    final dockCanvas = Canvas(dockRecorder);
+    final dockPaint = Paint()
+      ..imageFilter = ui.ImageFilter.blur(
+        sigmaX: 5.0 * scaleFactor,
+        sigmaY: 5.0 * scaleFactor,
+        tileMode: TileMode.clamp,
+      );
+    dockCanvas.saveLayer(blurRect, dockPaint);
+    paintImage(canvas: dockCanvas, rect: blurRect, image: source, fit: BoxFit.cover, filterQuality: FilterQuality.low);
+    // Blur the scrimmed hero (what is actually on screen), otherwise the blur looks much brighter.
+    const _CinematicScrimPainter().paint(dockCanvas, blurRect.size);
+    dockCanvas.restore();
+    final dockPicture = dockRecorder.endRecording();
+    final dockImage = dockPicture.toImageSync(pxWidth, pxHeight);
+    dockPicture.dispose();
+
+    // 3. App grid blur snapshot (480x270, sigma 10)
+    final gridRecorder = ui.PictureRecorder();
+    final gridCanvas = Canvas(gridRecorder);
+    final gridPaint = Paint()
+      ..imageFilter = ui.ImageFilter.blur(
+        sigmaX: 10.0 * scaleFactor,
+        sigmaY: 10.0 * scaleFactor,
+        tileMode: TileMode.clamp,
+      );
+    gridCanvas.saveLayer(blurRect, gridPaint);
+    paintImage(canvas: gridCanvas, rect: blurRect, image: source, fit: BoxFit.cover, filterQuality: FilterQuality.low);
+    const _CinematicScrimPainter().paint(gridCanvas, blurRect.size);
+    gridCanvas.restore();
+    final gridPicture = gridRecorder.endRecording();
+    final gridImage = gridPicture.toImageSync(pxWidth, pxHeight);
+    gridPicture.dispose();
+
+    source.dispose();
+
+    return _HeroBackdropTextures(
+      hero: heroImage,
+      dockBlur: dockImage,
+      gridBlur: gridImage,
+      bytes: bytes,
+      size: size,
+      dpr: dpr,
+      scale: scale,
+    );
   }
 
   @override
   void dispose() {
-    for (final t in _disposedTextures) {
+    _prefetchTimer?.cancel();
+    for (final t in [..._disposedTextures, ..._prefetched]) {
       t.dispose();
     }
     _disposedTextures.clear();
+    _prefetched.clear();
     _current?.dispose();
     _current = null;
     super.dispose();

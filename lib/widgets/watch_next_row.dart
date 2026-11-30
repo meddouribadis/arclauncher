@@ -16,14 +16,15 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-import 'package:flauncher/models/watch_next_item.dart';
-import 'package:flauncher/actions.dart';
-import 'package:flauncher/providers/settings_service.dart';
-import 'package:flauncher/providers/watch_next_service.dart';
-import 'package:flauncher/widgets/app_card.dart';
-import 'package:flauncher/widgets/app_card_contour_painter.dart';
-import 'package:flauncher/widgets/watch_next_hero.dart';
-import 'package:flauncher/l10n/app_localizations.dart';
+import 'package:arclauncher/models/watch_next_item.dart';
+import 'package:arclauncher/actions.dart';
+import 'package:arclauncher/providers/settings_service.dart';
+import 'package:arclauncher/providers/apps_service.dart';
+import 'package:arclauncher/providers/watch_next_service.dart';
+import 'package:arclauncher/widgets/app_card.dart';
+import 'package:arclauncher/widgets/app_card_contour_painter.dart';
+import 'package:arclauncher/widgets/watch_next_hero.dart';
+import 'package:arclauncher/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -542,9 +543,18 @@ class _WatchNextCardState extends State<_WatchNextCard> {
     );
   }
 
-  Widget _buildFallbackWidget() {
-    final localizations = AppLocalizations.of(context)!;
+  String _sourceLabel() {
+    final package = widget.item.packageName;
+    final app = package == null
+        ? null
+        : context.watch<AppsService>().getApplication(package);
+    final label = widget.item.metadataLabel(app?.name);
+    return label.isNotEmpty
+        ? label
+        : AppLocalizations.of(context)!.watchNextSectionTitle;
+  }
 
+  Widget _buildFallbackWidget() {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -571,7 +581,7 @@ class _WatchNextCardState extends State<_WatchNextCard> {
               ),
               const SizedBox(height: 2),
               Text(
-                localizations.watchNextSectionTitle,
+                _sourceLabel(),
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -588,7 +598,6 @@ class _WatchNextCardState extends State<_WatchNextCard> {
   }
 
   Widget _buildCardLabels({required bool showDescription}) {
-    final localizations = AppLocalizations.of(context)!;
 
     return Container(
       decoration: BoxDecoration(
@@ -618,7 +627,7 @@ class _WatchNextCardState extends State<_WatchNextCard> {
           ),
           const SizedBox(height: 2),
           Text(
-            localizations.watchNextSectionTitle,
+            _sourceLabel(),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(

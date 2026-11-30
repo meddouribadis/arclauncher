@@ -21,6 +21,36 @@ class AppLocalizationsTr extends AppLocalizations {
   String get alphabetical => 'Alfabetik';
 
   @override
+  String get heroBackdropQuality => 'Hero arka plan kalitesi';
+
+  @override
+  String get heroBackdropQualityFull => 'Tam';
+
+  @override
+  String get heroBackdropQualityFullDescription =>
+      'Keskin arka plan, en yüksek bellek ve devam maliyeti';
+
+  @override
+  String get heroBackdropQualityBalanced => 'Dengeli (önerilen)';
+
+  @override
+  String get heroBackdropQualityBalancedDescription =>
+      'Yarım çözünürlük: TV\'de aynı görünür, 4 kat küçük dokular';
+
+  @override
+  String get heroBackdropQualityPerformance => 'Performans';
+
+  @override
+  String get heroBackdropQualityPerformanceDescription =>
+      'Çeyrek çözünürlük: en az bellek kullanımı';
+
+  @override
+  String get wallpaperDynamicSources => 'Dinamik kaynaklar';
+
+  @override
+  String get wallpaperSourceActive => 'Etkin';
+
+  @override
   String get appCardHighlightAnimation => 'Uygulama kartı vurgulama animasyonu';
 
   @override
@@ -70,6 +100,21 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get hideStatusBarInGrid => 'Durum çubuğunu ızgarada gizle';
+
+  @override
+  String get browseFiles => 'Dosyalara göz at';
+
+  @override
+  String get wallpaperProviderSettings => 'Sağlayıcı ayarları';
+
+  @override
+  String get wallpaperPluginsNone => 'Yok';
+
+  @override
+  String get wallpaperPlugins => 'Duvar kağıdı eklentileri';
+
+  @override
+  String get noWallpaperPlugins => 'Yüklü duvar kağıdı eklentisi yok';
 
   @override
   String get backButtonAction => 'Geri tuşu eylemi';
@@ -284,7 +329,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String textAboutDialog(String repoUrl) {
-    return 'Arc Launcher, FLauncher tabanlı, Android TV için özelleştirilmiş açık kaynaklı bir başlatıcıdır.\n\nGeliştiren: Meddouri Badis.\nKaynak kodu $repoUrl adresinde mevcuttur.';
+    return 'Arc Launcher, LTvLauncher tabanlı, Android TV için açık kaynaklı bir başlatıcıdır.\n\nKaynak kodu $repoUrl adresinde mevcuttur.';
   }
 
   @override
@@ -319,7 +364,29 @@ class AppLocalizationsTr extends AppLocalizations {
   String get withEllipsisAddTo => 'Şuna ekle...';
 
   @override
+  String get dayStartsAt => 'Gündüz başlangıç saati';
+
+  @override
+  String get nightStartsAt => 'Gece başlangıç saati';
+
+  @override
   String get timeBasedWallpaper => 'Zamana dayalı duvar kağıdı';
+
+  @override
+  String get openverseInterval => 'Aralık';
+
+  @override
+  String get openverseSlideshow => 'Openverse kaydırmalı duvar kağıdı';
+
+  @override
+  String get openverseEnable => 'Etkinleştir';
+
+  @override
+  String get openverseQuery => 'Arama sorgusu';
+
+  @override
+  String get openverseQueryHelp =>
+      'Openverse görüntüleri için arama terimleri, örn. \'dağ gölü\'';
 
   @override
   String get unsplashSlideshow => 'Unsplash slayt gösterisi';

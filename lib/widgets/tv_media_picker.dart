@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:flauncher/build_flags.dart';
-import 'package:flauncher/flauncher_channel.dart';
-import 'package:flauncher/l10n/app_localizations.dart';
+import 'package:arclauncher/build_flags.dart';
+import 'package:arclauncher/flauncher_channel.dart';
+import 'package:arclauncher/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -93,6 +93,12 @@ class _TvMediaPickerState extends State<TvMediaPicker>
   final ScrollController _scrollController = ScrollController();
 
   bool get isImage => widget.mode == TvMediaPickerMode.image;
+
+  /// The grid ends with a "Browse files" tile for images: files pushed over
+  /// ADB or from USB sticks may not be indexed by MediaStore (is_pending), so
+  /// the file explorer is the escape hatch that always works.
+  bool get _hasBrowseTile => isImage;
+  int get _tileCount => _items.length + (_hasBrowseTile ? 1 : 0);
 
   @override
   void initState() {
@@ -187,17 +193,47 @@ class _TvMediaPickerState extends State<TvMediaPicker>
     }
   }
 
+  Future<void> _browseFiles() async {
+    final localizations = AppLocalizations.of(context)!;
+    final hasExplorer = await _channel.checkForGetContentAvailability();
+    if (!hasExplorer) {
+      if (mounted) {
+        await showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            content: Text(localizations.dialogTextNoFileExplorer),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: Text(MaterialLocalizations.of(ctx).okButtonLabel),
+              ),
+            ],
+          ),
+        );
+      }
+      return;
+    }
+
+    final uri = await _channel.pickFileViaFileExplorer("image/*");
+    if (uri == null || !mounted) return;
+    Navigator.of(context).pop(TvMediaSelection(uri: uri));
+  }
+
   void _select() {
+    if (_hasBrowseTile && _selectedIndex == _items.length) {
+      _browseFiles();
+      return;
+    }
     if (_items.isEmpty) return;
     final item = _items[_selectedIndex];
     Navigator.of(context).pop(TvMediaSelection(uri: item.uri, path: item.path));
   }
 
   void _moveFocus(int direction) {
-    if (_items.isEmpty) return;
+    if (_tileCount == 0) return;
     int newIndex = _selectedIndex + direction;
     if (newIndex < 0) newIndex = 0;
-    if (newIndex >= _items.length) newIndex = _items.length - 1;
+    if (newIndex >= _tileCount) newIndex = _tileCount - 1;
     if (newIndex != _selectedIndex) {
       setState(() => _selectedIndex = newIndex);
       _ensureVisible(newIndex);
@@ -304,12 +340,10 @@ class _TvMediaPickerState extends State<TvMediaPicker>
                   ? const Center(child: CircularProgressIndicator())
                   : _permissionDenied
                   ? _buildPermissionDenied(accentColor)
-                  : _items.isEmpty
+                  : _items.isEmpty && !_hasBrowseTile
                   ? Center(
                       child: Text(
-                        isImage
-                            ? localizations.noImagesFound
-                            : localizations.noVideosFound,
+                        localizations.noVideosFound,
                         style: const TextStyle(
                           color: Colors.white54,
                           fontSize: 16,
@@ -378,8 +412,16 @@ class _TvMediaPickerState extends State<TvMediaPicker>
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
       ),
-      itemCount: _items.length,
+      itemCount: _tileCount,
       itemBuilder: (context, index) {
+        if (index == _items.length) {
+          final isSelected = index == _selectedIndex;
+          return _BrowseTile(
+            label: AppLocalizations.of(context)!.browseFiles,
+            isSelected: isSelected,
+            accentColor: Theme.of(context).colorScheme.primary,
+          );
+        }
         final item = _items[index];
         final isSelected = index == _selectedIndex;
         return _MediaTile(
@@ -389,6 +431,51 @@ class _TvMediaPickerState extends State<TvMediaPicker>
           accentColor: Theme.of(context).colorScheme.primary,
         );
       },
+    );
+  }
+}
+
+class _BrowseTile extends StatelessWidget {
+  final String label;
+  final bool isSelected;
+  final Color accentColor;
+
+  const _BrowseTile({required this.label, required this.isSelected, required this.accentColor});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      curve: Curves.easeOut,
+      decoration: BoxDecoration(
+        border: Border.all(
+          color: isSelected ? accentColor : Colors.white12,
+          width: isSelected ? 3 : 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Center(child: Icon(Icons.folder_open, color: isSelected ? Colors.white : Colors.white38)),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            color: isSelected ? accentColor.withValues(alpha: 0.2) : Colors.black45,
+            child: Center(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: isSelected ? Colors.white : Colors.white70,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -409,9 +496,12 @@ class _MediaItem {
 
 class TvMediaSelection {
   final String uri;
-  final String path;
+  // Null when the selection is a content URI only (picked through the file
+  // explorer); selections from the media store and video picks always carry
+  // a local file path.
+  final String? path;
 
-  const TvMediaSelection({required this.uri, required this.path});
+  const TvMediaSelection({required this.uri, this.path});
 }
 
 class _MediaTile extends StatelessWidget {

@@ -20,6 +20,9 @@ class WatchNextItem {
   final int id;
   final String title;
   final String? description;
+  final String? episodeTitle;
+  final String? seasonNumber;
+  final String? episodeNumber;
   final String? posterUri;
   final String? backdropUri;
   final String? packageName;
@@ -35,6 +38,9 @@ class WatchNextItem {
     required this.id,
     required this.title,
     this.description,
+    this.episodeTitle,
+    this.seasonNumber,
+    this.episodeNumber,
     this.posterUri,
     this.backdropUri,
     this.packageName,
@@ -47,10 +53,36 @@ class WatchNextItem {
     this.aspectRatio,
   });
 
+  String sourceLabel(String? appName) {
+    final name = appName?.trim();
+    return name != null && name.isNotEmpty ? name : '';
+  }
+
+  /// Standard TV display numbers may be non-numeric (for example, "12A").
+  String get episodeLabel {
+    final season = seasonNumber?.trim();
+    final episode = episodeNumber?.trim();
+    final numbers = [
+      if (season != null && season.isNotEmpty) 'S$season',
+      if (episode != null && episode.isNotEmpty) 'E$episode',
+    ].join(' ');
+    final name = episodeTitle?.trim();
+    return [
+      if (numbers.isNotEmpty) numbers,
+      if (name != null && name.isNotEmpty && name != title.trim()) name,
+    ].join(' · ');
+  }
+
+  String metadataLabel(String? appName) => [
+    if (sourceLabel(appName).isNotEmpty) sourceLabel(appName),
+    if (episodeLabel.isNotEmpty) episodeLabel,
+  ].join(' · ');
+
   bool get hasImage {
     final poster = posterUri?.trim();
     final backdrop = backdropUri?.trim();
-    return (poster != null && poster.isNotEmpty) || (backdrop != null && backdrop.isNotEmpty);
+    return (poster != null && poster.isNotEmpty) ||
+        (backdrop != null && backdrop.isNotEmpty);
   }
 
   factory WatchNextItem.fromMap(Map<dynamic, dynamic> map) {
@@ -58,6 +90,9 @@ class WatchNextItem {
       id: map['id'] ?? 0,
       title: map['title'] ?? '',
       description: map['description'],
+      episodeTitle: map['episodeTitle'],
+      seasonNumber: map['seasonNumber']?.toString(),
+      episodeNumber: map['episodeNumber']?.toString(),
       posterUri: map['posterUri'],
       backdropUri: map['backdropUri'],
       packageName: map['packageName'],
@@ -78,6 +113,9 @@ class WatchNextItem {
       'id': id,
       'title': title,
       'description': description,
+      'episodeTitle': episodeTitle,
+      'seasonNumber': seasonNumber,
+      'episodeNumber': episodeNumber,
       'posterUri': posterUri,
       'backdropUri': backdropUri,
       'packageName': packageName,

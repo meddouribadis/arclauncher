@@ -1,12 +1,12 @@
 import 'dart:typed_data';
 
-import 'package:flauncher/l10n/app_localizations.dart';
-import 'package:flauncher/models/app.dart';
-import 'package:flauncher/models/watch_next_item.dart';
-import 'package:flauncher/providers/apps_service.dart';
-import 'package:flauncher/providers/settings_service.dart';
-import 'package:flauncher/providers/watch_next_service.dart';
-import 'package:flauncher/widgets/watch_next_hero.dart';
+import 'package:arclauncher/l10n/app_localizations.dart';
+import 'package:arclauncher/models/app.dart';
+import 'package:arclauncher/models/watch_next_item.dart';
+import 'package:arclauncher/providers/apps_service.dart';
+import 'package:arclauncher/providers/settings_service.dart';
+import 'package:arclauncher/providers/watch_next_service.dart';
+import 'package:arclauncher/widgets/watch_next_hero.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
@@ -115,7 +115,12 @@ class TestAppsService extends ChangeNotifier implements AppsService {
         name: 'Netflix',
       );
     }
-    return null;
+    const labels = {
+      'org.moonfin.androidtv': 'Moonfin',
+      'com.amazon.amazonvideo.livingroom': 'Prime Video',
+    };
+    final name = labels[packageName];
+    return name == null ? null : fakeApp(packageName: packageName!, name: name);
   }
 
   @override
@@ -132,6 +137,9 @@ void main() {
       WatchNextItem(
         id: 1,
         title: 'Severance',
+        seasonNumber: '2',
+        episodeNumber: '4',
+        episodeTitle: 'Example episode',
         description: 'Mark leads a team of office workers whose memories have been surgically divided.',
         packageName: 'com.netflix.ninja',
         backdropUri: 'https://example.com/severance_backdrop.jpg',
@@ -188,6 +196,7 @@ void main() {
       expect(find.text('Severance'), findsOneWidget);
       expect(find.textContaining('Mark leads a team'), findsOneWidget);
       expect(find.textContaining('NETFLIX'), findsOneWidget);
+      expect(find.textContaining('S2 E4 · Example episode'), findsOneWidget);
       expect(find.text('Resume'), findsOneWidget);
       expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
     });

@@ -21,6 +21,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alphabetical => 'Alphabetical';
 
   @override
+  String get heroBackdropQuality => 'Hero backdrop quality';
+
+  @override
+  String get heroBackdropQualityFull => 'Full';
+
+  @override
+  String get heroBackdropQualityFullDescription =>
+      'Sharp backdrop, highest memory and resume cost';
+
+  @override
+  String get heroBackdropQualityBalanced => 'Balanced (recommended)';
+
+  @override
+  String get heroBackdropQualityBalancedDescription =>
+      'Half resolution: visually identical on TV, 4x smaller textures';
+
+  @override
+  String get heroBackdropQualityPerformance => 'Performance';
+
+  @override
+  String get heroBackdropQualityPerformanceDescription =>
+      'Quarter resolution: smallest memory footprint';
+
+  @override
+  String get wallpaperDynamicSources => 'Dynamic sources';
+
+  @override
+  String get wallpaperSourceActive => 'Active';
+
+  @override
   String get appCardHighlightAnimation => 'App card highlight animation';
 
   @override
@@ -70,6 +100,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hideStatusBarInGrid => 'Hide status bar in grid';
+
+  @override
+  String get browseFiles => 'Browse files';
+
+  @override
+  String get wallpaperProviderSettings => 'Provider settings';
+
+  @override
+  String get wallpaperPluginsNone => 'None';
+
+  @override
+  String get wallpaperPlugins => 'Wallpaper plugins';
+
+  @override
+  String get noWallpaperPlugins => 'No wallpaper plugins installed';
 
   @override
   String get backButtonAction => 'Back button action';
@@ -282,7 +327,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String textAboutDialog(String repoUrl) {
-    return 'Arc Launcher is a customized open-source launcher for Android TV, based on FLauncher.\n\nDeveloped by Meddouri Badis.\nSource code available at $repoUrl.';
+    return 'Arc Launcher is an open-source launcher for Android TV, based on LTvLauncher.\n\nSource code available at $repoUrl.';
   }
 
   @override
@@ -317,7 +362,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get withEllipsisAddTo => 'Add to...';
 
   @override
+  String get dayStartsAt => 'Day starts at';
+
+  @override
+  String get nightStartsAt => 'Night starts at';
+
+  @override
   String get timeBasedWallpaper => 'Time based wallpaper';
+
+  @override
+  String get openverseInterval => 'Interval';
+
+  @override
+  String get openverseSlideshow => 'Openverse slideshow';
+
+  @override
+  String get openverseEnable => 'Enable';
+
+  @override
+  String get openverseQuery => 'Search query';
+
+  @override
+  String get openverseQueryHelp =>
+      'Search terms for Openverse images, e.g. \'mountain lake\'';
 
   @override
   String get unsplashSlideshow => 'Unsplash slideshow';

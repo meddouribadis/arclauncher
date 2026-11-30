@@ -21,6 +21,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String get alphabetical => '按字母顺序';
 
   @override
+  String get heroBackdropQuality => 'Hero 背景质量';
+
+  @override
+  String get heroBackdropQualityFull => '完整';
+
+  @override
+  String get heroBackdropQualityFullDescription => '清晰背景，内存和恢复成本最高';
+
+  @override
+  String get heroBackdropQualityBalanced => '均衡（推荐）';
+
+  @override
+  String get heroBackdropQualityBalancedDescription => '半分辨率：电视上视觉相同，纹理小 4 倍';
+
+  @override
+  String get heroBackdropQualityPerformance => '性能';
+
+  @override
+  String get heroBackdropQualityPerformanceDescription => '四分之一分辨率：内存占用最小';
+
+  @override
+  String get wallpaperDynamicSources => '动态源';
+
+  @override
+  String get wallpaperSourceActive => '使用中';
+
+  @override
   String get appCardHighlightAnimation => '应用卡片高亮动画';
 
   @override
@@ -70,6 +97,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get hideStatusBarInGrid => '在网格中隐藏状态栏';
+
+  @override
+  String get browseFiles => '浏览文件';
+
+  @override
+  String get wallpaperProviderSettings => '提供者设置';
+
+  @override
+  String get wallpaperPluginsNone => '无';
+
+  @override
+  String get wallpaperPlugins => '壁纸插件';
+
+  @override
+  String get noWallpaperPlugins => '未安装壁纸插件';
 
   @override
   String get backButtonAction => '返回键操作';
@@ -279,7 +321,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String textAboutDialog(String repoUrl) {
-    return 'Arc Launcher 是一款基于 FLauncher 为 Android TV 定制的开源启动器。\n\n由 Meddouri Badis 开发。\n源代码位于 $repoUrl。';
+    return 'Arc Launcher 是一款基于 LTvLauncher 的 Android TV 开源启动器。\n\n源代码位于 $repoUrl。';
   }
 
   @override
@@ -313,7 +355,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get withEllipsisAddTo => '添加到...';
 
   @override
+  String get dayStartsAt => '白天开始时间';
+
+  @override
+  String get nightStartsAt => '夜晚开始时间';
+
+  @override
   String get timeBasedWallpaper => '定时壁纸';
+
+  @override
+  String get openverseInterval => '间隔';
+
+  @override
+  String get openverseSlideshow => 'Openverse 幻灯片壁纸';
+
+  @override
+  String get openverseEnable => '启用';
+
+  @override
+  String get openverseQuery => '搜索查询';
+
+  @override
+  String get openverseQueryHelp => 'Openverse 图片的搜索词，例如“山湖”';
 
   @override
   String get unsplashSlideshow => 'Unsplash 幻灯片';

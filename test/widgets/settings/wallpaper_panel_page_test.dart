@@ -16,10 +16,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import 'package:flauncher/l10n/app_localizations.dart';
-import 'package:flauncher/providers/settings_service.dart';
-import 'package:flauncher/providers/wallpaper_service.dart';
-import 'package:flauncher/widgets/settings/wallpaper_panel_page.dart';
+import 'package:arclauncher/l10n/app_localizations.dart';
+import 'package:arclauncher/providers/settings_service.dart';
+import 'package:arclauncher/providers/wallpaper_service.dart';
+import 'package:arclauncher/widgets/settings/wallpaper_panel_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
@@ -28,7 +28,7 @@ import 'package:provider/provider.dart';
 import '../../mocks.mocks.dart';
 
 void main() {
-  testWidgets("renders Unsplash slideshow tile below wallpaper options", (tester) async {
+  testWidgets("renders the dynamic sources entry below wallpaper options", (tester) async {
     final settingsService = MockSettingsService();
     final wallpaperService = MockWallpaperService();
     when(settingsService.timeBasedWallpaperEnabled).thenReturn(false);
@@ -48,15 +48,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Unsplash slideshow'), findsOneWidget);
-    expect(find.text('Reddit wallpaper'), findsOneWidget);
+    // The individual sources moved to the dedicated sources page.
+    expect(find.text('Unsplash slideshow'), findsNothing);
+    expect(find.text('Reddit wallpaper'), findsNothing);
     expect(find.text('Gradient'), findsOneWidget);
+    expect(find.text('Dynamic sources'), findsOneWidget);
 
     final gradientTop = tester.getTopLeft(find.text('Gradient')).dy;
-    final unsplashTop = tester.getTopLeft(find.text('Unsplash slideshow')).dy;
-    final redditTop = tester.getTopLeft(find.text('Reddit wallpaper')).dy;
+    final sourcesTop = tester.getTopLeft(find.text('Dynamic sources')).dy;
 
-    expect(unsplashTop, greaterThan(gradientTop));
-    expect(redditTop, greaterThan(unsplashTop));
+    expect(sourcesTop, greaterThan(gradientTop));
   });
 }

@@ -18,15 +18,16 @@
 
 import 'dart:typed_data';
 
-import 'package:flauncher/l10n/app_localizations.dart';
-import 'package:flauncher/models/app.dart';
-import 'package:flauncher/providers/apps_service.dart';
-import 'package:flauncher/providers/settings_service.dart';
-import 'package:flauncher/providers/watch_next_service.dart';
-import 'package:flauncher/widgets/rounded_switch_list_tile.dart';
-import 'package:flauncher/widgets/settings/focusable_settings_tile.dart';
-import 'package:flauncher/widgets/settings/watch_next_max_items_page.dart';
-import 'package:flauncher/widgets/settings/settings_theme.dart';
+import 'package:arclauncher/l10n/app_localizations.dart';
+import 'package:arclauncher/models/app.dart';
+import 'package:arclauncher/providers/apps_service.dart';
+import 'package:arclauncher/providers/settings_service.dart';
+import 'package:arclauncher/providers/watch_next_service.dart';
+import 'package:arclauncher/widgets/rounded_switch_list_tile.dart';
+import 'package:arclauncher/widgets/settings/focusable_settings_tile.dart';
+import 'package:arclauncher/widgets/settings/watch_next_max_items_page.dart';
+import 'package:arclauncher/widgets/settings/hero_backdrop_quality_page.dart';
+import 'package:arclauncher/widgets/settings/settings_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -180,6 +181,17 @@ class _WatchNextPanelPageState extends State<WatchNextPanelPage> {
                 ),
 
                 FocusableSettingsTile(
+                  leading: const Icon(Icons.high_quality_outlined),
+                  title: Text(localizations.heroBackdropQuality, style: Theme.of(context).textTheme.bodyMedium),
+                  subtitle: Text(
+                    _qualityLabel(context, settingsService.heroBackdropScale),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  trailing: const Icon(Icons.chevron_right, size: 20),
+                  onPressed: () => Navigator.of(context).pushNamed(HeroBackdropQualityPage.routeName),
+                ),
+
+                FocusableSettingsTile(
                   leading: _isRefreshing
                       ? const SizedBox(
                           width: 24,
@@ -260,6 +272,17 @@ class _WatchNextPanelPageState extends State<WatchNextPanelPage> {
         ),
       ],
     );
+  }
+
+  String _qualityLabel(BuildContext context, double scale) {
+    final localizations = AppLocalizations.of(context)!;
+    if (scale >= 1.0) {
+      return localizations.heroBackdropQualityFull;
+    }
+    if (scale >= 0.5) {
+      return localizations.heroBackdropQualityBalanced;
+    }
+    return localizations.heroBackdropQualityPerformance;
   }
 }
 

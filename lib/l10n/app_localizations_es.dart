@@ -21,6 +21,36 @@ class AppLocalizationsEs extends AppLocalizations {
   String get alphabetical => 'Alfabético';
 
   @override
+  String get heroBackdropQuality => 'Calidad del fondo destacado';
+
+  @override
+  String get heroBackdropQualityFull => 'Completa';
+
+  @override
+  String get heroBackdropQualityFullDescription =>
+      'Fondo nítido, mayor memoria y coste al reanudar';
+
+  @override
+  String get heroBackdropQualityBalanced => 'Equilibrada (recomendada)';
+
+  @override
+  String get heroBackdropQualityBalancedDescription =>
+      'Media resolución: idéntica en TV, texturas 4 veces más pequeñas';
+
+  @override
+  String get heroBackdropQualityPerformance => 'Rendimiento';
+
+  @override
+  String get heroBackdropQualityPerformanceDescription =>
+      'Un cuarto de resolución: menor uso de memoria';
+
+  @override
+  String get wallpaperDynamicSources => 'Fuentes dinámicas';
+
+  @override
+  String get wallpaperSourceActive => 'Activa';
+
+  @override
   String get appCardHighlightAnimation => 'Resaltar aplicaciones';
 
   @override
@@ -70,6 +100,22 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get hideStatusBarInGrid => 'Ocultar barra de estado en la cuadrícula';
+
+  @override
+  String get browseFiles => 'Examinar archivos';
+
+  @override
+  String get wallpaperProviderSettings => 'Ajustes del proveedor';
+
+  @override
+  String get wallpaperPluginsNone => 'Ninguno';
+
+  @override
+  String get wallpaperPlugins => 'Complementos de fondo de pantalla';
+
+  @override
+  String get noWallpaperPlugins =>
+      'No hay complementos de fondo de pantalla instalados';
 
   @override
   String get backButtonAction => 'Acción del botón \'Atrás\'';
@@ -287,7 +333,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String textAboutDialog(String repoUrl) {
-    return 'Arc Launcher es un lanzador de código abierto personalizado para Android TV, basado en FLauncher.\n\nDesarrollado por Meddouri Badis.\nCódigo fuente disponible en $repoUrl.';
+    return 'Arc Launcher es un lanzador de código abierto para Android TV, basado en LTvLauncher.\n\nCódigo fuente disponible en $repoUrl.';
   }
 
   @override
@@ -322,7 +368,29 @@ class AppLocalizationsEs extends AppLocalizations {
   String get withEllipsisAddTo => 'Añadir a...';
 
   @override
+  String get dayStartsAt => 'Comienza el día a las';
+
+  @override
+  String get nightStartsAt => 'Comienza la noche a las';
+
+  @override
   String get timeBasedWallpaper => 'Fondo de pantalla según la hora';
+
+  @override
+  String get openverseInterval => 'Intervalo';
+
+  @override
+  String get openverseSlideshow => 'Carrusel de Openverse';
+
+  @override
+  String get openverseEnable => 'Activar';
+
+  @override
+  String get openverseQuery => 'Consulta de búsqueda';
+
+  @override
+  String get openverseQueryHelp =>
+      'Términos de búsqueda para imágenes de Openverse, p. ej. \'lago de montaña\'';
 
   @override
   String get unsplashSlideshow => 'Presentación de Unsplash';

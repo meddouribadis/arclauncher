@@ -19,7 +19,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:flauncher/flauncher_channel.dart';
+import 'package:arclauncher/flauncher_channel.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -43,6 +43,49 @@ void main() {
     expect(await reply.future, isNotNull);
     expect(presses, 1);
     FLauncherChannel.setHomePressedHandler(null);
+  });
+
+  test("clockChanged dispatches to the registered handler", () async {
+    var changes = 0;
+    FLauncherChannel.setClockChangedHandler(() => changes++);
+    final reply = Completer<ByteData?>();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .handlePlatformMessage(
+      'me.efesser.flauncher/method',
+      const StandardMethodCodec().encodeMethodCall(
+        const MethodCall('clockChanged'),
+      ),
+      reply.complete,
+    );
+    expect(await reply.future, isNotNull);
+    expect(changes, 1);
+    FLauncherChannel.setClockChangedHandler(null);
+  });
+
+  test("homePressed and clockChanged dispatch together", () async {
+    var presses = 0;
+    var changes = 0;
+    FLauncherChannel.setHomePressedHandler(() => presses++);
+    FLauncherChannel.setClockChangedHandler(() => changes++);
+
+    Future<void> send(String method) async {
+      final reply = Completer<ByteData?>();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .handlePlatformMessage(
+        'me.efesser.flauncher/method',
+        const StandardMethodCodec().encodeMethodCall(MethodCall(method)),
+        reply.complete,
+      );
+      expect(await reply.future, isNotNull);
+    }
+
+    await send('homePressed');
+    await send('clockChanged');
+    expect(presses, 1);
+    expect(changes, 1);
+
+    FLauncherChannel.setHomePressedHandler(null);
+    FLauncherChannel.setClockChangedHandler(null);
   });
 
   test("getApplications", () async {
@@ -190,6 +233,41 @@ void main() {
     final fLauncherChannel = FLauncherChannel();
 
     await fLauncherChannel.startAmbientMode();
+
+    expect(called, isTrue);
+  });
+
+  test("loadWatchNextImage", () async {
+    final channel = MethodChannel('me.efesser.flauncher/method');
+    String? contentUri;
+    channel.setMockMethodCallHandler((call) async {
+      if (call.method == "loadWatchNextImage") {
+        contentUri = call.arguments as String;
+        return Uint8List.fromList([1, 2, 3]);
+      }
+      fail("Unhandled method name");
+    });
+    final fLauncherChannel = FLauncherChannel();
+
+    final bytes = await fLauncherChannel.loadWatchNextImage("content://provider/poster");
+
+    expect(contentUri, "content://provider/poster");
+    expect(bytes, [1, 2, 3]);
+  });
+
+  test("clearWatchNextImageCache", () async {
+    final channel = MethodChannel('me.efesser.flauncher/method');
+    bool called = false;
+    channel.setMockMethodCallHandler((call) async {
+      if (call.method == "clearWatchNextImageCache") {
+        called = true;
+        return;
+      }
+      fail("Unhandled method name");
+    });
+    final fLauncherChannel = FLauncherChannel();
+
+    await fLauncherChannel.clearWatchNextImageCache();
 
     expect(called, isTrue);
   });

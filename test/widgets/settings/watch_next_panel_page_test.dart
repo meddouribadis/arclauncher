@@ -18,14 +18,14 @@
 
 import 'dart:typed_data';
 
-import 'package:flauncher/l10n/app_localizations.dart';
-import 'package:flauncher/models/app.dart';
-import 'package:flauncher/models/watch_next_item.dart';
-import 'package:flauncher/providers/apps_service.dart';
-import 'package:flauncher/providers/settings_service.dart';
-import 'package:flauncher/providers/watch_next_service.dart';
-import 'package:flauncher/widgets/settings/watch_next_panel_page.dart';
-import 'package:flauncher/widgets/settings/watch_next_max_items_page.dart';
+import 'package:arclauncher/l10n/app_localizations.dart';
+import 'package:arclauncher/models/app.dart';
+import 'package:arclauncher/models/watch_next_item.dart';
+import 'package:arclauncher/providers/apps_service.dart';
+import 'package:arclauncher/providers/settings_service.dart';
+import 'package:arclauncher/providers/watch_next_service.dart';
+import 'package:arclauncher/widgets/settings/watch_next_panel_page.dart';
+import 'package:arclauncher/widgets/settings/watch_next_max_items_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -167,6 +167,8 @@ void main() {
   }
 
   testWidgets('renders watch next settings, apps filter list and refresh button', (tester) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1.0;
     await tester.pumpWidget(createTestWidget());
     await tester.pumpAndSettle();
 
@@ -192,6 +194,8 @@ void main() {
   });
 
   testWidgets('toggling an app switch updates excluded packages', (tester) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1.0;
     await tester.pumpWidget(createTestWidget());
     await tester.pumpAndSettle();
 
