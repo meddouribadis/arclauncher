@@ -684,6 +684,9 @@ public class MainActivity extends FlutterActivity {
             return;
         }
         super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    /**
      * Lists installed Projectivy wallpaper provider plugins (e.g. Aerial Views)
      * so they can be used as a wallpaper source. The plugin contract:
      * a service answering action tv.projectivy.plugin.WALLPAPER_PROVIDER with
