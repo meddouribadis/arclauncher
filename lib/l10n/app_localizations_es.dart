@@ -495,6 +495,22 @@ class AppLocalizationsEs extends AppLocalizations {
   String get wifiUsage => 'Uso de WiFi';
 
   @override
+  String get dailyWifiUsageGrantAccess => 'Acceso a estadísticas';
+
+  @override
+  String get dailyWifiUsageGrantAccessSemantics =>
+      'Permitir acceso a estadísticas';
+
+  @override
+  String get dailyWifiUsageLabelDaily => 'Diario: ';
+
+  @override
+  String get dailyWifiUsageLabelWeekly => 'Semanal: ';
+
+  @override
+  String get dailyWifiUsageLabelMonthly => 'Mensual: ';
+
+  @override
   String get networkIndicator => 'Indicador de red';
 
   @override
@@ -841,4 +857,17 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get brightnessSlotNight => '10 PM - 6 AM';
+
+  @override
+  String get wallpaperBuiltInGallery => 'Galería integrada';
+
+  @override
+  String get wallpaperCustomFolder => 'Carpeta personalizada';
+
+  @override
+  String get wallpaperFolderPath => 'Ruta de la carpeta';
+
+  @override
+  String get wallpaperFolderUnreadable =>
+      'No se puede leer esta carpeta. Comprueba la ruta y los permisos.';
 }

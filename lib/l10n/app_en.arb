@@ -220,6 +220,11 @@
     "wifiUsagePeriod": "WiFi Usage Period",
     "showAppNamesBelowIcons": "Show App Names Below Icons",
     "wifiUsage": "WiFi Usage",
+    "dailyWifiUsageGrantAccess": "Usage Access",
+    "dailyWifiUsageGrantAccessSemantics": "Grant usage access",
+    "dailyWifiUsageLabelDaily": "Daily: ",
+    "dailyWifiUsageLabelWeekly": "Weekly: ",
+    "dailyWifiUsageLabelMonthly": "Monthly: ",
     "networkIndicator": "Network Indicator",
     "customName": "Custom Name",
     "lastUsed": "Last Used",
@@ -374,5 +379,9 @@
           "type": "String"
         }
       }
-    }
+    },
+    "wallpaperBuiltInGallery": "Built-in gallery",
+    "wallpaperCustomFolder": "Custom folder",
+    "wallpaperFolderPath": "Folder path",
+    "wallpaperFolderUnreadable": "Cannot read this folder. Check the path and permissions."
 }

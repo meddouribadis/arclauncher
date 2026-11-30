@@ -213,6 +213,11 @@
     "weekly": "Semanal",
     "monthly": "Mensual",
     "grantPermission": "Conceder permiso",
+    "dailyWifiUsageGrantAccess": "Acceso a estadísticas",
+    "dailyWifiUsageGrantAccessSemantics": "Permitir acceso a estadísticas",
+    "dailyWifiUsageLabelDaily": "Diario: ",
+    "dailyWifiUsageLabelWeekly": "Semanal: ",
+    "dailyWifiUsageLabelMonthly": "Mensual: ",
     "checkStatus": "Comprobar estado",
     "watchNextBigPictureMode": "Modo inmersivo",
     "watchNextBigPictureModeDescription": "Mostrar fondo de pantalla completa con un botón de ver",
@@ -275,5 +280,9 @@
     "redditSubredditAdded": "Subreddit añadido",
     "redditSubredditInvalid": "Introduce un nombre de subreddit válido",
     "redditWallpaperUpdated": "Fondo de pantalla actualizado con éxito",
-    "redditWallpaperFailed": "Error al obtener el fondo. Si persiste, añade un ID de cliente de Reddit en los ajustes."
+    "redditWallpaperFailed": "Error al obtener el fondo. Si persiste, añade un ID de cliente de Reddit en los ajustes.",
+    "wallpaperBuiltInGallery": "Galería integrada",
+    "wallpaperCustomFolder": "Carpeta personalizada",
+    "wallpaperFolderPath": "Ruta de la carpeta",
+    "wallpaperFolderUnreadable": "No se puede leer esta carpeta. Comprueba la ruta y los permisos."
 }

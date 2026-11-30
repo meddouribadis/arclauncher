@@ -7,6 +7,7 @@ import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
 import 'app_localizations_es.dart';
+import 'app_localizations_ru.dart';
 import 'app_localizations_tr.dart';
 import 'app_localizations_vi.dart';
 import 'app_localizations_zh.dart';
@@ -99,6 +100,7 @@ abstract class AppLocalizations {
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
     Locale('es'),
+    Locale('ru'),
     Locale('tr'),
     Locale('vi'),
     Locale('zh'),
@@ -1004,6 +1006,36 @@ abstract class AppLocalizations {
   /// **'WiFi Usage'**
   String get wifiUsage;
 
+  /// No description provided for @dailyWifiUsageGrantAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage Access'**
+  String get dailyWifiUsageGrantAccess;
+
+  /// No description provided for @dailyWifiUsageGrantAccessSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Grant usage access'**
+  String get dailyWifiUsageGrantAccessSemantics;
+
+  /// No description provided for @dailyWifiUsageLabelDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily: '**
+  String get dailyWifiUsageLabelDaily;
+
+  /// No description provided for @dailyWifiUsageLabelWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly: '**
+  String get dailyWifiUsageLabelWeekly;
+
+  /// No description provided for @dailyWifiUsageLabelMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly: '**
+  String get dailyWifiUsageLabelMonthly;
+
   /// No description provided for @networkIndicator.
   ///
   /// In en, this message translates to:
@@ -1639,6 +1671,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'10 PM - 6 AM'**
   String get brightnessSlotNight;
+
+  /// No description provided for @wallpaperBuiltInGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in gallery'**
+  String get wallpaperBuiltInGallery;
+
+  /// No description provided for @wallpaperCustomFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom folder'**
+  String get wallpaperCustomFolder;
+
+  /// No description provided for @wallpaperFolderPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder path'**
+  String get wallpaperFolderPath;
+
+  /// No description provided for @wallpaperFolderUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot read this folder. Check the path and permissions.'**
+  String get wallpaperFolderUnreadable;
 }
 
 class _AppLocalizationsDelegate
@@ -1651,8 +1707,14 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'es', 'tr', 'vi', 'zh'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>[
+    'en',
+    'es',
+    'ru',
+    'tr',
+    'vi',
+    'zh',
+  ].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -1665,6 +1727,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsEn();
     case 'es':
       return AppLocalizationsEs();
+    case 'ru':
+      return AppLocalizationsRu();
     case 'tr':
       return AppLocalizationsTr();
     case 'vi':

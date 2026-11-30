@@ -25,6 +25,7 @@ class WatchNextItem {
   final String? episodeNumber;
   final String? posterUri;
   final String? backdropUri;
+  final String? thumbnailUri;
   final String? packageName;
   final String? contentId;
   final int? progressPercent;
@@ -43,6 +44,7 @@ class WatchNextItem {
     this.episodeNumber,
     this.posterUri,
     this.backdropUri,
+    this.thumbnailUri,
     this.packageName,
     this.contentId,
     this.progressPercent,
@@ -78,12 +80,12 @@ class WatchNextItem {
     if (episodeLabel.isNotEmpty) episodeLabel,
   ].join(' · ');
 
-  bool get hasImage {
-    final poster = posterUri?.trim();
-    final backdrop = backdropUri?.trim();
-    return (poster != null && poster.isNotEmpty) ||
-        (backdrop != null && backdrop.isNotEmpty);
-  }
+  Iterable<String> get imageUris => [backdropUri, posterUri, thumbnailUri]
+      .whereType<String>()
+      .map((uri) => uri.trim())
+      .where((uri) => uri.isNotEmpty);
+
+  bool get hasImage => imageUris.isNotEmpty;
 
   factory WatchNextItem.fromMap(Map<dynamic, dynamic> map) {
     return WatchNextItem(
@@ -95,6 +97,7 @@ class WatchNextItem {
       episodeNumber: map['episodeNumber']?.toString(),
       posterUri: map['posterUri'],
       backdropUri: map['backdropUri'],
+      thumbnailUri: map['thumbnailUri'],
       packageName: map['packageName'],
       contentId: map['contentId'],
       progressPercent: map['progressPercent'],
@@ -118,6 +121,7 @@ class WatchNextItem {
       'episodeNumber': episodeNumber,
       'posterUri': posterUri,
       'backdropUri': backdropUri,
+      'thumbnailUri': thumbnailUri,
       'packageName': packageName,
       'contentId': contentId,
       'progressPercent': progressPercent,

@@ -146,9 +146,82 @@ class WallpaperPanelPage extends StatelessWidget {
     Future<void> Function(WallpaperService, TvMediaSelection) action,
     bool isVideo,
   ) async {
-    final media = await TvMediaPicker.show(context, mode: isVideo ? TvMediaPickerMode.video : TvMediaPickerMode.image);
+    String? directory;
+    if (!isVideo) {
+      final settings = context.read<SettingsService>();
+      final labels = AppLocalizations.of(context)!;
+      final useFolder = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => SimpleDialog(
+          title: Text(labels.picture),
+          children: [
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(labels.wallpaperBuiltInGallery),
+            ),
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(labels.wallpaperCustomFolder),
+            ),
+          ],
+        ),
+      );
+      if (useFolder == null || !context.mounted) return;
+      if (useFolder) {
+        directory = await _choosePictureFolder(context, settings, labels);
+        if (directory == null || !context.mounted) return;
+      }
+    }
+    final media = await TvMediaPicker.show(
+      context,
+      mode: isVideo ? TvMediaPickerMode.video : TvMediaPickerMode.image,
+      directory: directory,
+    );
     if (media != null && context.mounted) {
       await action(context.read<WallpaperService>(), media);
     }
   }
+
+  Future<String?> _choosePictureFolder(
+    BuildContext context,
+    SettingsService settings,
+    AppLocalizations labels,
+  ) async {
+    var path = settings.pictureWallpaperDirectory;
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(labels.wallpaperCustomFolder),
+        content: TextFormField(
+          autofocus: true,
+          initialValue: path,
+          decoration: InputDecoration(
+            labelText: labels.wallpaperFolderPath,
+            hintText: '/sdcard/Pictures/Wallpapers',
+          ),
+          onChanged: (value) => path = value,
+          onFieldSubmitted: (value) {
+            if (value.trim().isNotEmpty) {
+              Navigator.pop(dialogContext, value.trim());
+            }
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(MaterialLocalizations.of(dialogContext).cancelButtonLabel),
+          ),
+          TextButton(
+            onPressed: () {
+              if (path.trim().isNotEmpty) Navigator.pop(dialogContext, path.trim());
+            },
+            child: Text(labels.open),
+          ),
+        ],
+      ),
+    );
+    if (result != null) await settings.setPictureWallpaperDirectory(result);
+    return result;
+  }
+
 }

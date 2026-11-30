@@ -156,6 +156,11 @@
     "weekly": "Haftalık",
     "monthly": "Aylık",
     "grantPermission": "İzin ver",
+    "dailyWifiUsageGrantAccess": "İstatistik erişimi",
+    "dailyWifiUsageGrantAccessSemantics": "İstatistik erişimine izin ver",
+    "dailyWifiUsageLabelDaily": "Günlük: ",
+    "dailyWifiUsageLabelWeekly": "Haftalık: ",
+    "dailyWifiUsageLabelMonthly": "Aylık: ",
     "checkStatus": "Durumu denetle",
     "watchNextBigPictureMode": "Sürükleyici mod",
     "watchNextBigPictureModeDescription": "İzle düğmeli tam ekran arka plan olarak göster",
@@ -218,5 +223,9 @@
     "redditSubredditAdded": "Subreddit eklendi",
     "redditSubredditInvalid": "Lütfen geçerli bir subreddit adı girin",
     "redditWallpaperUpdated": "Duvar kağıdı başarıyla güncellendi",
-    "redditWallpaperFailed": "Duvar kağıdı alınamadı. Sorun devam ederse ayarlardan bir Reddit İstemci Kimliği girin."
+    "redditWallpaperFailed": "Duvar kağıdı alınamadı. Sorun devam ederse ayarlardan bir Reddit İstemci Kimliği girin.",
+    "wallpaperBuiltInGallery": "Yerleşik galeri",
+    "wallpaperCustomFolder": "Özel klasör",
+    "wallpaperFolderPath": "Klasör yolu",
+    "wallpaperFolderUnreadable": "Bu klasör okunamıyor. Yolu ve izinleri kontrol edin."
 }

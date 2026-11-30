@@ -11,18 +11,20 @@ enum TvMediaPickerMode { image, video }
 
 class TvMediaPicker extends StatefulWidget {
   final TvMediaPickerMode mode;
+  final String? directory;
 
-  const TvMediaPicker({super.key, required this.mode});
+  const TvMediaPicker({super.key, required this.mode, this.directory});
 
   static Future<TvMediaSelection?> show(
     BuildContext context, {
     required TvMediaPickerMode mode,
+    String? directory,
   }) async {
     final channel = FLauncherChannel();
     final bool shouldPickNative =
         kUseNativeMediaPicker || !(await channel.areMediaPermissionsAvailable());
 
-    if (shouldPickNative) {
+    if (directory == null && shouldPickNative) {
       return _pickNative(context, mode: mode, channel: channel);
     }
 
@@ -30,7 +32,7 @@ class TvMediaPicker extends StatefulWidget {
     final result = await showDialog<TvMediaSelection>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => TvMediaPicker(mode: mode),
+      builder: (_) => TvMediaPicker(mode: mode, directory: directory),
     );
     return result;
   }
@@ -89,6 +91,7 @@ class _TvMediaPickerState extends State<TvMediaPicker>
   List<_MediaItem> _items = [];
   bool _loading = true;
   bool _permissionDenied = false;
+  bool _folderUnreadable = false;
   int _selectedIndex = 0;
   final ScrollController _scrollController = ScrollController();
 
@@ -97,7 +100,7 @@ class _TvMediaPickerState extends State<TvMediaPicker>
   /// The grid ends with a "Browse files" tile for images: files pushed over
   /// ADB or from USB sticks may not be indexed by MediaStore (is_pending), so
   /// the file explorer is the escape hatch that always works.
-  bool get _hasBrowseTile => isImage;
+  bool get _hasBrowseTile => isImage && widget.directory == null;
   int get _tileCount => _items.length + (_hasBrowseTile ? 1 : 0);
 
   @override
@@ -161,6 +164,31 @@ class _TvMediaPickerState extends State<TvMediaPicker>
       _permissionDenied = false;
     });
     try {
+      final directory = widget.directory;
+      if (directory != null) {
+        final files = await Directory(directory).list(followLinks: false)
+            .where((entry) => entry is File &&
+                RegExp(r'\.(jpe?g|png|webp|gif|bmp|heic|heif)$', caseSensitive: false)
+                    .hasMatch(entry.path))
+            .toList();
+        files.sort((a, b) => a.path.compareTo(b.path));
+        if (mounted) {
+          setState(() {
+            _items = [
+              for (final file in files)
+                _MediaItem(
+                  id: 0,
+                  name: file.uri.pathSegments.last,
+                  path: file.path,
+                  uri: file.uri.toString(),
+                ),
+            ];
+            _selectedIndex = 0;
+            _loading = false;
+          });
+        }
+        return;
+      }
       final data = isImage
           ? await _channel.getMediaStoreImages()
           : await _channel.getMediaStoreVideos();
@@ -188,7 +216,10 @@ class _TvMediaPickerState extends State<TvMediaPicker>
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _loading = false);
+        setState(() {
+          _loading = false;
+          _folderUnreadable = widget.directory != null;
+        });
       }
     }
   }
@@ -343,7 +374,9 @@ class _TvMediaPickerState extends State<TvMediaPicker>
                   : _items.isEmpty && !_hasBrowseTile
                   ? Center(
                       child: Text(
-                        localizations.noVideosFound,
+                        _folderUnreadable
+                            ? localizations.wallpaperFolderUnreadable
+                            : (isImage ? localizations.noImagesFound : localizations.noVideosFound),
                         style: const TextStyle(
                           color: Colors.white54,
                           fontSize: 16,

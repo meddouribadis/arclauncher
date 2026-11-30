@@ -491,6 +491,21 @@ class AppLocalizationsVi extends AppLocalizations {
   String get wifiUsage => 'Dung lượng Wi-Fi đã dùng';
 
   @override
+  String get dailyWifiUsageGrantAccess => 'Quyền thống kê';
+
+  @override
+  String get dailyWifiUsageGrantAccessSemantics => 'Cấp quyền xem thống kê';
+
+  @override
+  String get dailyWifiUsageLabelDaily => 'Hàng ngày: ';
+
+  @override
+  String get dailyWifiUsageLabelWeekly => 'Hàng tuần: ';
+
+  @override
+  String get dailyWifiUsageLabelMonthly => 'Hàng tháng: ';
+
+  @override
   String get networkIndicator => 'Trạng thái mạng';
 
   @override
@@ -838,4 +853,17 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get brightnessSlotNight => '22:00–6:00';
+
+  @override
+  String get wallpaperBuiltInGallery => 'Thư viện tích hợp';
+
+  @override
+  String get wallpaperCustomFolder => 'Thư mục riêng';
+
+  @override
+  String get wallpaperFolderPath => 'Đường dẫn thư mục';
+
+  @override
+  String get wallpaperFolderUnreadable =>
+      'Không thể đọc thư mục này. Hãy kiểm tra đường dẫn và quyền truy cập.';
 }

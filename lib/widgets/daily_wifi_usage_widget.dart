@@ -1,3 +1,4 @@
+import 'package:arclauncher/l10n/app_localizations.dart';
 import 'package:arclauncher/providers/network_service.dart';
 import 'package:arclauncher/providers/settings_service.dart';
 import 'package:flutter/material.dart';
@@ -12,19 +13,21 @@ class DailyWifiUsageWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer2<NetworkService, SettingsService>(
       builder: (context, networkService, settingsService, _) {
+        final localizations = AppLocalizations.of(context)!;
+
         if (!networkService.hasUsageStatsPermission) {
           return AppBarFocusRing(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             onPressed: () => networkService.requestPermission(),
-            semanticLabel: 'Grant usage access',
-            child: const Row(
+            semanticLabel: localizations.dailyWifiUsageGrantAccessSemantics,
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.data_usage, size: 20, color: Colors.white),
-                SizedBox(width: 8),
+                const Icon(Icons.data_usage, size: 20, color: Colors.white),
+                const SizedBox(width: 8),
                 Text(
-                  "Grant Usage Permission",
-                  style: TextStyle(
+                  localizations.dailyWifiUsageGrantAccess,
+                  style: const TextStyle(
                     fontSize: 14,
                     color: Colors.white,
                     fontWeight: FontWeight.w500,
@@ -39,14 +42,14 @@ class DailyWifiUsageWidget extends StatelessWidget {
         String label;
         switch (period) {
           case 'weekly':
-            label = 'Weekly: ';
+            label = localizations.dailyWifiUsageLabelWeekly;
             break;
           case 'monthly':
-            label = 'Monthly: ';
+            label = localizations.dailyWifiUsageLabelMonthly;
             break;
           case 'daily':
           default:
-            label = 'Daily: ';
+            label = localizations.dailyWifiUsageLabelDaily;
             break;
         }
 
