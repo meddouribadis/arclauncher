@@ -24,6 +24,7 @@ import 'package:arclauncher/widgets/settings/focusable_settings_tile.dart';
 import 'package:arclauncher/widgets/settings/gradient_panel_page.dart';
 import 'package:arclauncher/widgets/settings/reddit_wallpaper_panel_page.dart';
 import 'package:arclauncher/widgets/settings/unsplash_slideshow_panel_page.dart';
+import 'package:arclauncher/widgets/settings/wallpaper_hour_page.dart';
 import 'package:arclauncher/widgets/tv_media_picker.dart';
 import 'package:arclauncher/widgets/settings/settings_theme.dart';
 import 'package:flutter/material.dart';
@@ -62,6 +63,20 @@ class WallpaperPanelPage extends StatelessWidget {
                   if (settings.timeBasedWallpaperEnabled) {
                     return Column(
                       children: [
+                        FocusableSettingsTile(
+                          showChevron: true,
+                          leading: Icon(Icons.wb_sunny),
+                          title: Text(localizations.dayStartsAt),
+                          onPressed: () => Navigator.of(context)
+                              .pushNamed(WallpaperHourPage.routeName, arguments: WallpaperDayNight.day),
+                        ),
+                        FocusableSettingsTile(
+                          showChevron: true,
+                          leading: Icon(Icons.nights_stay),
+                          title: Text(localizations.nightStartsAt),
+                          onPressed: () => Navigator.of(context)
+                              .pushNamed(WallpaperHourPage.routeName, arguments: WallpaperDayNight.night),
+                        ),
                         FocusableSettingsTile(
                           leading: Icon(Icons.wb_sunny),
                           title: Text(localizations.pickDayWallpaper),

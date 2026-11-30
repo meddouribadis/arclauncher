@@ -317,6 +317,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get withEllipsisAddTo => 'Add to...';
 
   @override
+  String get dayStartsAt => 'Day starts at';
+
+  @override
+  String get nightStartsAt => 'Night starts at';
+
+  @override
   String get timeBasedWallpaper => 'Time based wallpaper';
 
   @override

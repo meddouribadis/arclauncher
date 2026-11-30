@@ -195,4 +195,20 @@ void main() async {
       expect(sharedPreferences.getBool("watch_next_hide_programs_without_images"), isFalse);
     });
   });
+
+  group("timeBasedWallpaperHours", () {
+    test("default to 06:00 and 18:00", () {
+      expect(settingsService.timeBasedDayStartHour, 6);
+      expect(settingsService.timeBasedNightStartHour, 18);
+    });
+
+    test("persist values", () async {
+      await settingsService.setTimeBasedDayStartHour(8);
+      await settingsService.setTimeBasedNightStartHour(20);
+      expect(settingsService.timeBasedDayStartHour, 8);
+      expect(settingsService.timeBasedNightStartHour, 20);
+      expect(sharedPreferences.getInt("time_based_day_start_hour"), 8);
+      expect(sharedPreferences.getInt("time_based_night_start_hour"), 20);
+    });
+  });
 }

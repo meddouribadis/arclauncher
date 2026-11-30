@@ -95,6 +95,8 @@
     "uninstall": "Kaldır",
     "wallpaper": "Duvar kağıdı",
     "withEllipsisAddTo": "Şuna ekle...",
+    "dayStartsAt": "Gündüz başlangıç saati",
+    "nightStartsAt": "Gece başlangıç saati",
     "timeBasedWallpaper": "Zamana dayalı duvar kağıdı",
     "unsplashSlideshow": "Unsplash slayt gösterisi",
     "unsplashEnable": "Unsplash fotoğraflarını göster",

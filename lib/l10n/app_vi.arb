@@ -96,6 +96,8 @@
   "uninstall": "Gỡ cài đặt",
   "wallpaper": "Hình nền",
   "withEllipsisAddTo": "Thêm vào...",
+  "dayStartsAt": "Bắt đầu ban ngày lúc",
+  "nightStartsAt": "Bắt đầu ban đêm lúc",
   "timeBasedWallpaper": "Đổi hình nền theo thời gian",
   "unsplashSlideshow": "Trình chiếu ảnh Unsplash",
   "unsplashEnable": "Hiện ảnh từ Unsplash",

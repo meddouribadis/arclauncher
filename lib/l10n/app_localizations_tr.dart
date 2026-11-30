@@ -319,6 +319,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get withEllipsisAddTo => 'Şuna ekle...';
 
   @override
+  String get dayStartsAt => 'Gündüz başlangıç saati';
+
+  @override
+  String get nightStartsAt => 'Gece başlangıç saati';
+
+  @override
   String get timeBasedWallpaper => 'Zamana dayalı duvar kağıdı';
 
   @override
