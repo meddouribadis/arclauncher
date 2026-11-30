@@ -341,6 +341,22 @@ class AppLocalizationsTr extends AppLocalizations {
   String get timeBasedWallpaper => 'Zamana dayalı duvar kağıdı';
 
   @override
+  String get openverseInterval => 'Aralık';
+
+  @override
+  String get openverseSlideshow => 'Openverse kaydırmalı duvar kağıdı';
+
+  @override
+  String get openverseEnable => 'Etkinleştir';
+
+  @override
+  String get openverseQuery => 'Arama sorgusu';
+
+  @override
+  String get openverseQueryHelp =>
+      'Openverse görüntüleri için arama terimleri, örn. \'dağ gölü\'';
+
+  @override
   String get unsplashSlideshow => 'Unsplash slayt gösterisi';
 
   @override

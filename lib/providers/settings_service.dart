@@ -362,6 +362,30 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Openverse slideshow: keyless, CC-licensed source (api.openverse.org).
+  bool get openverseSlideshowEnabled => _sharedPreferences.getBool("openverse_slideshow_enabled") ?? false;
+
+  static const List<int> openverseIntervalChoices = [5, 10, 30, 60];
+
+  int get openverseIntervalMinutes => _sharedPreferences.getInt("openverse_interval_minutes") ?? 10;
+
+  String get openverseQuery => _sharedPreferences.getString("openverse_query") ?? "nature landscape";
+
+  Future<void> setOpenverseSlideshowEnabled(bool value) async {
+    await _sharedPreferences.setBool("openverse_slideshow_enabled", value);
+    notifyListeners();
+  }
+
+  Future<void> setOpenverseIntervalMinutes(int minutes) async {
+    await _sharedPreferences.setInt("openverse_interval_minutes", minutes);
+    notifyListeners();
+  }
+
+  Future<void> setOpenverseQuery(String query) async {
+    await _sharedPreferences.setString("openverse_query", query);
+    notifyListeners();
+  }
+
   /// Slideshow sources: search keywords, "topics:ID,ID" or "collections:ID,ID".
   /// Slideshow category keys (see slideshowSources) used from 6h to 18h, and the rest of the time.
   List<String> get unsplashDaySources =>

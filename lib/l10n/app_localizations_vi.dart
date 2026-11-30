@@ -341,6 +341,22 @@ class AppLocalizationsVi extends AppLocalizations {
   String get timeBasedWallpaper => 'Đổi hình nền theo thời gian';
 
   @override
+  String get openverseInterval => 'Chu kỳ';
+
+  @override
+  String get openverseSlideshow => 'Slideshow Openverse';
+
+  @override
+  String get openverseEnable => 'Bật';
+
+  @override
+  String get openverseQuery => 'Truy vấn tìm kiếm';
+
+  @override
+  String get openverseQueryHelp =>
+      'Từ khóa tìm kiếm ảnh Openverse, ví dụ \'hồ núi\'';
+
+  @override
   String get unsplashSlideshow => 'Trình chiếu ảnh Unsplash';
 
   @override

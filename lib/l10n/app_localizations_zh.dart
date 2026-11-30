@@ -335,6 +335,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get timeBasedWallpaper => '定时壁纸';
 
   @override
+  String get openverseInterval => '间隔';
+
+  @override
+  String get openverseSlideshow => 'Openverse 幻灯片壁纸';
+
+  @override
+  String get openverseEnable => '启用';
+
+  @override
+  String get openverseQuery => '搜索查询';
+
+  @override
+  String get openverseQueryHelp => 'Openverse 图片的搜索词，例如“山湖”';
+
+  @override
   String get unsplashSlideshow => 'Unsplash 幻灯片';
 
   @override

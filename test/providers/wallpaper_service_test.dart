@@ -52,6 +52,9 @@ MockSettingsService _createSettingsService({
   when(s.timeBasedDayStartHour).thenReturn(timeBasedDayStartHour);
   when(s.timeBasedNightStartHour).thenReturn(timeBasedNightStartHour);
   when(s.wallpaperProviderUuid).thenReturn(wallpaperProviderUuid);
+  when(s.openverseSlideshowEnabled).thenReturn(false);
+  when(s.openverseIntervalMinutes).thenReturn(10);
+  when(s.openverseQuery).thenReturn('nature landscape');
   when(s.unsplashSlideshowEnabled).thenReturn(unsplashSlideshowEnabled);
   when(s.unsplashIntervalMinutes).thenReturn(unsplashIntervalMinutes);
   when(s.redditWallpaperEnabled).thenReturn(redditWallpaperEnabled);
