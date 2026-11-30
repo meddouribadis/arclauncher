@@ -32,10 +32,10 @@ D="fvm dart --packages=.dart_tool/package_config.json .cursor/skills/profiling-a
 
 | Device | Address | Notes |
 |---|---|---|
-| Waydroid | `192.168.240.112:5555` | Host Intel GPU: much faster than a TV. Finds wasted work, does not predict TV timings. |
-| Fire TV Stick 4K (AFTKM) | `192.168.31.218:5555` | PowerVR GE9215, 1.7 GB RAM, 1080p UI. The reference low-end device. |
+| Waydroid | `<waydroid-ip>:5555` | Host Intel GPU: much faster than a TV. Finds wasted work, does not predict TV timings. |
+| Fire TV Stick 4K (AFTKM) | `<fire-tv-stick-ip>:5555` | PowerVR GE9215, 1.7 GB RAM, 1080p UI. The reference low-end device. |
 
-Waydroid: `adb connect 192.168.240.112:5555`, `waydroid show-full-ui`, and run `adb shell wm density reset` if a previous test changed it.
+Waydroid: `adb connect <waydroid-ip>:5555`, `waydroid show-full-ui`, and run `adb shell wm density reset` if a previous test changed it.
 
 List Arc packages first: `adb -s <device> shell pm list packages | rg omeda`. The user's release `com.omeda.arc` is signed with a different key than local builds; **`flutter run` uninstalls it (and its data) on a signature mismatch**. Step 2 avoids that.
 
