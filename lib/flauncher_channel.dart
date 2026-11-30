@@ -18,6 +18,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 class FLauncherChannel {
@@ -26,6 +27,16 @@ class FLauncherChannel {
   static const _networkEventChannel = EventChannel('me.efesser.flauncher/event_network');
 
   static const _watchNextMaxItems = 50;
+
+  /// Called when HOME is pressed while the launcher is already on screen.
+  static void setHomePressedHandler(VoidCallback? onHomePressed) =>
+      _methodChannel.setMethodCallHandler(
+        onHomePressed == null
+            ? null
+            : (call) async {
+                if (call.method == 'homePressed') onHomePressed();
+              },
+      );
 
   Future<List<Map<dynamic, dynamic>>> getApplications() async {
     List<Map<dynamic, dynamic>>? applications = await _methodChannel.invokeListMethod("getApplications");
@@ -107,6 +118,18 @@ class FLauncherChannel {
   Future<bool> checkMediaPermissions() async =>
       await _methodChannel.invokeMethod("checkMediaPermissions");
 
+  Future<bool> areMediaPermissionsAvailable() async {
+    try {
+      final bool? result =
+          await _methodChannel.invokeMethod<bool>("areMediaPermissionsAvailable");
+      return result ?? false;
+    } on PlatformException {
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> requestMediaPermissions() async =>
       await _methodChannel.invokeMethod("requestMediaPermissions");
 
@@ -133,6 +156,9 @@ class FLauncherChannel {
 
   Future<bool> installApk(String apkPath) async =>
       await _methodChannel.invokeMethod("installApk", apkPath);
+
+  Future<String?> getPrimaryAbi() async =>
+      await _methodChannel.invokeMethod<String>("getPrimaryAbi");
 
   Future<void> requestInstallUnknownAppsPermission() async =>
       await _methodChannel.invokeMethod("requestInstallUnknownAppsPermission");
@@ -194,4 +220,20 @@ class FLauncherChannel {
       return Uint8List(0);
     }
   }
+
+  /// Load a Watch Next image from a content:// or http(s) URI, scaled to the screen and cached on disk
+  Future<Uint8List> loadWatchNextImage(String uri) async {
+    try {
+      var result = await _methodChannel.invokeMethod('loadWatchNextImage', uri);
+      return result ?? Uint8List(0);
+    } on PlatformException {
+      return Uint8List(0);
+    } catch (e) {
+      return Uint8List(0);
+    }
+  }
+
+  /// Delete the cached Watch Next images so they are loaded from their providers again
+  Future<void> clearWatchNextImageCache() async =>
+      await _methodChannel.invokeMethod('clearWatchNextImageCache');
 }

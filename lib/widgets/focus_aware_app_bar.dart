@@ -1,4 +1,4 @@
-import 'package:flauncher/widgets/settings/settings_panel.dart';
+import 'package:arclauncher/widgets/settings/settings_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -100,7 +100,11 @@ class FocusAwareAppBarState extends State<FocusAwareAppBar>
               // Settings button
               AppBarFocusRing(
                 focusNode: _settingsFocusNode,
-                onPressed: () => showDialog(context: context, builder: (_) => const SettingsPanel()),
+                onPressed: () => showDialog(
+                  context: context,
+                  barrierColor: Colors.transparent,
+                  builder: (_) => const SettingsPanel(),
+                ),
                 semanticLabel: 'Settings',
                 child: const Icon(
                   Icons.settings_outlined,

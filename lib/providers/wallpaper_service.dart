@@ -21,11 +21,11 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:flauncher/flauncher_channel.dart';
-import 'package:flauncher/gradients.dart';
-import 'package:flauncher/providers/reddit_slideshow.dart';
-import 'package:flauncher/providers/settings_service.dart';
-import 'package:flauncher/providers/unsplash_slideshow.dart';
+import 'package:arclauncher/flauncher_channel.dart';
+import 'package:arclauncher/gradients.dart';
+import 'package:arclauncher/providers/reddit_slideshow.dart';
+import 'package:arclauncher/providers/settings_service.dart';
+import 'package:arclauncher/providers/unsplash_slideshow.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -404,6 +404,13 @@ class WallpaperService extends ChangeNotifier {
   }
 
   Future<void> pickWallpaperFromUri(String sourceUri) async {
+    if (sourceUri.startsWith('file://')) {
+      final file = File(Uri.parse(sourceUri).toFilePath());
+      if (await file.exists()) {
+        await pickWallpaper(file);
+        return;
+      }
+    }
     await _saveImageBytes(await _channel.loadContentUriImage(sourceUri), _wallpaperFile);
   }
 
@@ -412,6 +419,13 @@ class WallpaperService extends ChangeNotifier {
   }
 
   Future<void> pickWallpaperDayFromUri(String sourceUri) async {
+    if (sourceUri.startsWith('file://')) {
+      final file = File(Uri.parse(sourceUri).toFilePath());
+      if (await file.exists()) {
+        await pickWallpaperDay(file);
+        return;
+      }
+    }
     await _saveImageBytes(await _channel.loadContentUriImage(sourceUri), _wallpaperDayFile);
   }
 
@@ -420,6 +434,13 @@ class WallpaperService extends ChangeNotifier {
   }
 
   Future<void> pickWallpaperNightFromUri(String sourceUri) async {
+    if (sourceUri.startsWith('file://')) {
+      final file = File(Uri.parse(sourceUri).toFilePath());
+      if (await file.exists()) {
+        await pickWallpaperNight(file);
+        return;
+      }
+    }
     await _saveImageBytes(await _channel.loadContentUriImage(sourceUri), _wallpaperNightFile);
   }
 

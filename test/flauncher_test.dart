@@ -16,22 +16,26 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import 'package:flauncher/database.dart';
-import 'package:flauncher/flauncher.dart';
-import 'package:flauncher/flauncher_channel.dart';
-import 'package:flauncher/gradients.dart';
-import 'package:flauncher/l10n/app_localizations.dart';
-import 'package:flauncher/providers/apps_service.dart';
-import 'package:flauncher/providers/launcher_state.dart';
-import 'package:flauncher/providers/network_service.dart';
-import 'package:flauncher/providers/settings_service.dart';
-import 'package:flauncher/providers/wallpaper_service.dart';
-import 'package:flauncher/providers/watch_next_service.dart';
-import 'package:flauncher/widgets/application_info_panel.dart';
-import 'package:flauncher/widgets/apps_grid.dart';
-import 'package:flauncher/widgets/category_row.dart';
-import 'package:flauncher/widgets/settings/settings_panel.dart';
-import 'package:flauncher/widgets/settings/settings_panel_page.dart';
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:arclauncher/database.dart';
+import 'package:arclauncher/flauncher.dart';
+import 'package:arclauncher/flauncher_channel.dart';
+import 'package:arclauncher/gradients.dart';
+import 'package:arclauncher/l10n/app_localizations.dart';
+import 'package:arclauncher/providers/apps_service.dart';
+import 'package:arclauncher/providers/launcher_state.dart';
+import 'package:arclauncher/providers/network_service.dart';
+import 'package:arclauncher/providers/settings_service.dart';
+import 'package:arclauncher/providers/wallpaper_service.dart';
+import 'package:arclauncher/providers/watch_next_service.dart';
+import 'package:arclauncher/widgets/application_info_panel.dart';
+import 'package:arclauncher/widgets/apps_grid.dart';
+import 'package:arclauncher/widgets/cached_blur_backdrop.dart';
+import 'package:arclauncher/widgets/category_row.dart';
+import 'package:arclauncher/widgets/settings/settings_panel.dart';
+import 'package:arclauncher/widgets/settings/settings_panel_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -111,6 +115,26 @@ void main() {
     expect(find.byKey(Key("background")), findsOneWidget);
   });
 
+  testWidgets("Home page builds the blur layer when background blur is enabled", (tester) async {
+    final appsService = mkAppService();
+    when(appsService.categoriesWithApps).thenReturn([]);
+
+    await _pumpWidgetWith(tester, appsService);
+
+    expect(find.byType(CachedBlurLayer), findsOneWidget);
+  });
+
+  testWidgets("Home page does not build the blur layer when background blur is disabled", (tester) async {
+    final appsService = mkAppService();
+    when(appsService.categoriesWithApps).thenReturn([]);
+    final settingsService = mkSettingsService();
+    when(settingsService.backgroundBlurDisabled).thenReturn(true);
+
+    await _pumpWidgetWithProviders(tester, mkWallpaperService(), appsService, settingsService);
+
+    expect(find.byType(CachedBlurLayer), findsNothing);
+  });
+
   testWidgets("Pressing select on settings icon opens SettingsPanel", (tester) async {
     final appsService = mkAppService();
     when(appsService.categoriesWithApps).thenReturn([
@@ -123,6 +147,30 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SettingsPanel), findsOneWidget);
+  });
+
+  testWidgets("HOME closes an open SettingsPanel and returns the page to the top", (tester) async {
+    final appsService = mkAppService();
+    when(appsService.categoriesWithApps).thenReturn([
+      CategoryWithApps(fakeCategory(name: "Favorites", order: 0), []),
+      CategoryWithApps(fakeCategory(name: "Applications", order: 1), []),
+    ]);
+    await _pumpWidgetWith(tester, appsService);
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPanel), findsOneWidget);
+
+    final reply = Completer<ByteData?>();
+    tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      'me.efesser.flauncher/method',
+      const StandardMethodCodec().encodeMethodCall(const MethodCall('homePressed')),
+      reply.complete,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SettingsPanel), findsNothing);
+    final scrollable = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    expect(scrollable.position.pixels, scrollable.position.minScrollExtent);
   });
 
   testWidgets("Pressing select on app launches app", (tester) async {
@@ -463,6 +511,40 @@ void main() {
     await tester.pump();
     expect(isSettingsIconFocused(tester), isFalse);
     expect(isAppCardFocused(tester, "me.efesser.tv1"), isTrue);
+  });
+
+  testWidgets('does not crash when Watch Next space is reserved on a small screen', (tester) async {
+    // Simulate a 720p TV at 2x DPR: logical height = 360dp.
+    // Reserving 410dp for Watch Next would produce a negative height (-106dp)
+    // and throw a SliverGeometry error without the clamp.
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(() => tester.view.devicePixelRatio = 1.0);
+
+    for (final bigPicture in [false, true]) {
+      final appsService = mkAppService();
+      when(appsService.categoriesWithApps).thenReturn([
+        CategoryWithApps(fakeCategory(name: "Favorites", order: 0), [fakeApp(packageName: "me.efesser.tv1")]),
+      ]);
+
+      final settingsService = mkSettingsService();
+      when(settingsService.showWatchNextSection).thenReturn(true);
+      when(settingsService.watchNextBigPictureMode).thenReturn(bigPicture);
+
+      final watchNextService = mkWatchNextService();
+      when(watchNextService.hasVisibleSection).thenReturn(true);
+
+      await _pumpWidgetWithProviders(
+        tester,
+        mkWallpaperService(),
+        appsService,
+        settingsService,
+        watchNextService,
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(findAppCard("me.efesser.tv1"), findsOneWidget);
+    }
   });
 }
 

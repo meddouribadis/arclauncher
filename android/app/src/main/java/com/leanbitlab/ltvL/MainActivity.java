@@ -23,6 +23,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.*;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
@@ -30,6 +31,8 @@ import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.Pair;
@@ -55,16 +58,27 @@ import android.os.RemoteException;
 
 import io.flutter.embedding.android.FlutterActivity;
 import io.flutter.embedding.engine.FlutterEngine;
+import io.flutter.embedding.engine.renderer.FlutterRenderer;
 import io.flutter.plugin.common.BinaryMessenger;
 import io.flutter.plugin.common.EventChannel;
 import io.flutter.plugin.common.MethodChannel;
 
 import java.io.ByteArrayOutputStream;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.io.Serializable;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CompletionService;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorCompletionService;
@@ -73,12 +87,44 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 public class MainActivity extends FlutterActivity {
+    // With Skia, the default ImageReader video path can stall the decoder on some Fire TV
+    // devices (4K wallpaper freezes during D-pad navigation). Must be set before any
+    // texture is created. Remove if Impeller Vulkan is re-enabled.
+    static {
+        FlutterRenderer.debugForceSurfaceProducerGlTextures = true;
+    }
+
     private final String METHOD_CHANNEL = "me.efesser.flauncher/method";
     private final String APPS_EVENT_CHANNEL = "me.efesser.flauncher/event_apps";
     private final String NETWORK_EVENT_CHANNEL = "me.efesser.flauncher/event_network";
     private static final String PERMISSION_READ_TV_LISTINGS = "android.permission.READ_TV_LISTINGS";
     private static final int REQUEST_CODE_READ_TV_LISTINGS = 1001;
     private static final String COLUMN_ASPECT_RATIO = "aspect_ratio";
+    private static final int WATCH_NEXT_MIN_IMAGE_WIDTH = 1920;
+    private static final int WATCH_NEXT_CACHE_MIN_WIDTH = 320;
+    private static final long WATCH_NEXT_CACHE_MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000;
+
+    private final ExecutorService imageExecutor = Executors.newFixedThreadPool(2);
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+    private MethodChannel methodChannel;
+
+    // singleTask: a repeated HOME press with the launcher on screen arrives here, not in onResume.
+    @Override
+    protected void onNewIntent(@NonNull Intent intent) {
+        super.onNewIntent(intent);
+        if (Intent.ACTION_MAIN.equals(intent.getAction())
+                && intent.hasCategory(Intent.CATEGORY_HOME)
+                && methodChannel != null) {
+            methodChannel.invokeMethod("homePressed", null);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        imageExecutor.shutdown();
+        super.onDestroy();
+    }
 
     @Override
     public void configureFlutterEngine(@NonNull FlutterEngine flutterEngine) {
@@ -86,7 +132,8 @@ public class MainActivity extends FlutterActivity {
 
         BinaryMessenger messenger = flutterEngine.getDartExecutor().getBinaryMessenger();
 
-        new MethodChannel(messenger, METHOD_CHANNEL).setMethodCallHandler((call, result) -> {
+        methodChannel = new MethodChannel(messenger, METHOD_CHANNEL);
+        methodChannel.setMethodCallHandler((call, result) -> {
             switch (call.method) {
                 case "getApplications" -> result.success(getApplications());
                 case "getApplicationBanner" -> result.success(getApplicationBanner(call.arguments()));
@@ -96,6 +143,7 @@ public class MainActivity extends FlutterActivity {
                 case "launchApp" -> result.success(launchApp(call.arguments()));
                 case "openSettings" -> result.success(openSettings());
                 case "installApk" -> result.success(installApk(call.arguments()));
+                case "getPrimaryAbi" -> result.success(Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : null);
                 case "requestInstallUnknownAppsPermission" -> {
                     requestInstallUnknownAppsPermission();
                     result.success(null);
@@ -155,6 +203,7 @@ public class MainActivity extends FlutterActivity {
                         id != null ? id.longValue() : -1, path));
                 }
                 case "checkMediaPermissions" -> result.success(checkMediaPermissions());
+                case "areMediaPermissionsAvailable" -> result.success(areMediaPermissionsAvailable());
                 case "requestMediaPermissions" -> {
                     requestMediaPermissions();
                     result.success(null);
@@ -183,11 +232,23 @@ public class MainActivity extends FlutterActivity {
                 case "loadContentUriImage" -> {
                     String contentUri = (String) call.arguments();
                     if (contentUri != null) {
-                        result.success(loadContentUriImage(contentUri));
+                        loadImageInBackground(result, () -> loadContentUriImage(contentUri));
                     } else {
                         result.success(new byte[0]);
                     }
                 }
+                case "loadWatchNextImage" -> {
+                    String contentUri = (String) call.arguments();
+                    if (contentUri != null) {
+                        loadImageInBackground(result, () -> loadWatchNextImage(contentUri));
+                    } else {
+                        result.success(new byte[0]);
+                    }
+                }
+                case "clearWatchNextImageCache" -> imageExecutor.execute(() -> {
+                    deleteWatchNextCacheBefore(Long.MAX_VALUE);
+                    mainHandler.post(() -> result.success(null));
+                });
                 default -> throw new IllegalArgumentException("Unknown method: " + call.method);
             }
         });
@@ -355,8 +416,8 @@ public class MainActivity extends FlutterActivity {
         }
 
         try {
-            getPackageManager().getApplicationInfo(packageName, flags);
-            return true;
+            // Disabled packages remain installed but cannot supply launcher rows.
+            return getPackageManager().getApplicationInfo(packageName, flags).enabled;
         } catch (PackageManager.NameNotFoundException ignored) {
             return false;
         }
@@ -471,11 +532,13 @@ public class MainActivity extends FlutterActivity {
     }
 
     private boolean checkForGetContentAvailability() {
-        List<ResolveInfo> intentActivities = getPackageManager().queryIntentActivities(
-                new Intent(Intent.ACTION_GET_CONTENT, null).setTypeAndNormalize("image/*"),
-                0);
-
-        return !intentActivities.isEmpty();
+        Intent getContentIntent = new Intent(Intent.ACTION_GET_CONTENT, null).setTypeAndNormalize("image/*");
+        List<ResolveInfo> intentActivities = getPackageManager().queryIntentActivities(getContentIntent, 0);
+        if (!intentActivities.isEmpty()) {
+            return true;
+        }
+        Intent openDocIntent = new Intent(Intent.ACTION_OPEN_DOCUMENT, null).setTypeAndNormalize("image/*");
+        return !getPackageManager().queryIntentActivities(openDocIntent, 0).isEmpty();
     }
 
     private boolean isDefaultLauncher() {
@@ -979,7 +1042,201 @@ public class MainActivity extends FlutterActivity {
         return new byte[0];
     }
 
+    /**
+     * Runs an image load off the main thread. Content providers can take seconds per image
+     * (Jellyfin re-encodes every poster), which would otherwise freeze the whole launcher.
+     */
+    private void loadImageInBackground(MethodChannel.Result result, Callable<byte[]> loader) {
+        imageExecutor.execute(() -> {
+            byte[] bytes;
+            try {
+                bytes = loader.call();
+            } catch (Throwable t) {
+                android.util.Log.e("MainActivity", "Error loading image in background", t);
+                bytes = new byte[0];
+            }
+            final byte[] reply = bytes;
+            mainHandler.post(() -> result.success(reply));
+        });
+    }
+
+    /**
+     * Load a Watch Next image from a content:// or http(s) URI, scaled down to the screen and cached
+     * on disk for a week so that later cold starts do not have to ask the provider again.
+     */
+    private byte[] loadWatchNextImage(String uri) {
+        File cacheFile = new File(watchNextCacheDir(), sha256(uri));
+        if (cacheFile.lastModified() > System.currentTimeMillis() - WATCH_NEXT_CACHE_MAX_AGE_MS) {
+            byte[] cached = readFile(cacheFile);
+            if (cached.length > 0) {
+                return cached;
+            }
+        }
+
+        byte[] original = uri.startsWith("content://") ? loadContentUriImage(uri) : downloadImage(uri);
+        if (original.length == 0) {
+            return original;
+        }
+
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(original, 0, original.length, bounds);
+        // Small images are not cached: a provider that fails may answer with a placeholder icon.
+        if (bounds.outWidth < WATCH_NEXT_CACHE_MIN_WIDTH) {
+            return original;
+        }
+
+        // Scale to the screen, but never below 1080p in case the UI is rendered at a lower resolution.
+        int maxWidth = Math.max(getResources().getDisplayMetrics().widthPixels, WATCH_NEXT_MIN_IMAGE_WIDTH);
+        byte[] scaled = scaleDownImage(original, bounds.outWidth, maxWidth);
+        deleteWatchNextCacheBefore(System.currentTimeMillis() - WATCH_NEXT_CACHE_MAX_AGE_MS);
+        writeFile(cacheFile, scaled);
+        return scaled;
+    }
+
+    private static byte[] downloadImage(String url) {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(url).openConnection();
+            connection.setConnectTimeout(10000);
+            connection.setReadTimeout(10000);
+            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) {
+                return new byte[0];
+            }
+            try (InputStream inputStream = connection.getInputStream()) {
+                ByteArrayOutputStream stream = new ByteArrayOutputStream();
+                byte[] buffer = new byte[8192];
+                int length;
+                while ((length = inputStream.read(buffer)) != -1) {
+                    stream.write(buffer, 0, length);
+                }
+                return stream.toByteArray();
+            }
+        } catch (IOException | IllegalArgumentException e) {
+            android.util.Log.w("MainActivity", "Could not download Watch Next image: " + e.getMessage());
+            return new byte[0];
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
+            }
+        }
+    }
+
+    private byte[] scaleDownImage(byte[] original, int width, int maxWidth) {
+        if (width <= maxWidth) {
+            return original;
+        }
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inSampleSize = 1;
+        while (width / (options.inSampleSize * 2) >= maxWidth) {
+            options.inSampleSize *= 2;
+        }
+        Bitmap bitmap = BitmapFactory.decodeByteArray(original, 0, original.length, options);
+        if (bitmap == null) {
+            return original;
+        }
+        if (bitmap.getWidth() > maxWidth) {
+            int height = Math.round(bitmap.getHeight() * (maxWidth / (float) bitmap.getWidth()));
+            Bitmap resized = Bitmap.createScaledBitmap(bitmap, maxWidth, Math.max(height, 1), true);
+            if (resized != bitmap) {
+                bitmap.recycle();
+                bitmap = resized;
+            }
+        }
+        ByteArrayOutputStream stream = new ByteArrayOutputStream();
+        // JPEG has no alpha channel: transparent areas would turn black.
+        if (bitmap.hasAlpha()) {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream);
+        } else {
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 85, stream);
+        }
+        bitmap.recycle();
+        android.util.Log.d("MainActivity", "Scaled Watch Next image from " + original.length + " to " + stream.size() + " bytes");
+        return stream.toByteArray();
+    }
+
+    private File watchNextCacheDir() {
+        return new File(getCacheDir(), "watch_next");
+    }
+
+    private void deleteWatchNextCacheBefore(long time) {
+        File[] files = watchNextCacheDir().listFiles();
+        if (files == null) {
+            return;
+        }
+        for (File file : files) {
+            if (file.lastModified() < time) {
+                file.delete();
+            }
+        }
+    }
+
+    private static String sha256(String value) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(digest.length * 2);
+            for (byte b : digest) {
+                hex.append(String.format("%02x", b));
+            }
+            return hex.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static byte[] readFile(File file) {
+        if (!file.isFile()) {
+            return new byte[0];
+        }
+        try (InputStream inputStream = new FileInputStream(file)) {
+            ByteArrayOutputStream stream = new ByteArrayOutputStream((int) file.length());
+            byte[] buffer = new byte[8192];
+            int length;
+            while ((length = inputStream.read(buffer)) != -1) {
+                stream.write(buffer, 0, length);
+            }
+            return stream.toByteArray();
+        } catch (IOException e) {
+            return new byte[0];
+        }
+    }
+
+    // Written to a temporary file first: the launcher is often killed for memory mid-write.
+    private static void writeFile(File file, byte[] bytes) {
+        File directory = file.getParentFile();
+        if (directory == null || (!directory.isDirectory() && !directory.mkdirs())) {
+            return;
+        }
+        File temporary = new File(directory, file.getName() + ".tmp");
+        try (FileOutputStream outputStream = new FileOutputStream(temporary)) {
+            outputStream.write(bytes);
+        } catch (IOException e) {
+            temporary.delete();
+            return;
+        }
+        if (!temporary.renameTo(file)) {
+            temporary.delete();
+        }
+    }
+
     private static final int MEDIA_PERMISSION_REQUEST_CODE = 9001;
+
+    private boolean areMediaPermissionsAvailable() {
+        try {
+            PackageInfo info = getPackageManager().getPackageInfo(
+                    getPackageName(), PackageManager.GET_PERMISSIONS);
+            if (info.requestedPermissions != null) {
+                for (String p : info.requestedPermissions) {
+                    if (Manifest.permission.READ_MEDIA_IMAGES.equals(p) ||
+                        Manifest.permission.READ_EXTERNAL_STORAGE.equals(p)) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
 
     private boolean checkMediaPermissions() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
