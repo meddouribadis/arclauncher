@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -141,6 +142,7 @@ void main() {
       final service = WallpaperService(
         _createSettingsService(localSlideshowEnabled: enabled, localSlideshowDirectory: path ?? folder.path),
       );
+      addTearDown(service.dispose);
       await untilCalled(pathProviderPlatform.getApplicationDocumentsPath());
       await Future<void>.delayed(const Duration(milliseconds: 200));
       return service;
@@ -176,6 +178,24 @@ void main() {
 
       expect(service.localSlideshowStatus, LocalSlideshowStatus.folderUnreadable);
       expect(service.wallpaper, FileImage(current));
+    });
+
+    test("retries while the folder becomes available at startup", () async {
+      final lateFolder = Directory("${folder.path}/late");
+      final service = await create(enabled: true, path: lateFolder.path);
+      expect(service.localSlideshowStatus, LocalSlideshowStatus.folderUnreadable);
+
+      lateFolder.createSync();
+      final photo = File("${lateFolder.path}/a.jpg")..writeAsBytesSync([1]);
+      final displayed = Completer<void>();
+      service.addListener(() {
+        if (service.wallpaper == FileImage(photo) && !displayed.isCompleted) {
+          displayed.complete();
+        }
+      });
+
+      await displayed.future.timeout(const Duration(seconds: 6));
+      expect(service.localSlideshowStatus, LocalSlideshowStatus.ok);
     });
 
     test("enabled: cycles through the images of the folder in name order", () async {

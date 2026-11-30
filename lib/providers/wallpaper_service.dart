@@ -48,6 +48,10 @@ class WallpaperService extends ChangeNotifier {
 
   late UnsplashSlideshow _slideshow;
   Timer? _slideshowTimer;
+  Timer? _localSlideshowRetry;
+  int _localSlideshowRetryIndex = 0;
+  int _localSlideshowGeneration = 0;
+  static const _localSlideshowRetryDelays = [2, 4, 8, 16, 30, 30];
   final Random _random = Random();
   File? _slideshowFile;
 
@@ -155,6 +159,8 @@ class WallpaperService extends ChangeNotifier {
     _settingsService.removeListener(_onSettingsChanged);
     _timer?.cancel();
     _slideshowTimer?.cancel();
+    _localSlideshowRetry?.cancel();
+    _localSlideshowGeneration++;
     _redditTimer?.cancel();
     _redditDebounce?.cancel();
     super.dispose();
@@ -185,7 +191,11 @@ class WallpaperService extends ChangeNotifier {
 
   void _updateSlideshowState() {
     _slideshowTimer?.cancel();
+    _localSlideshowRetry?.cancel();
+    _localSlideshowGeneration++;
     _slideshowTimer = null;
+    _localSlideshowRetry = null;
+    _localSlideshowRetryIndex = 0;
     if (_settingsService.localSlideshowEnabled) {
       final interval = Duration(minutes: _settingsService.unsplashIntervalMinutes);
       _slideshowTimer = Timer.periodic(interval, (_) => advanceLocalSlideshow());
@@ -232,7 +242,12 @@ class WallpaperService extends ChangeNotifier {
   /// Shows the next image of the user's folder. An empty or unreadable folder
   /// leaves the current wallpaper untouched and only updates [localSlideshowStatus].
   Future<void> advanceLocalSlideshow() async {
-    if (!_settingsService.localSlideshowEnabled || _localSlideshowBusy) return;
+    if (!_settingsService.localSlideshowEnabled) return;
+    if (_localSlideshowBusy) {
+      _scheduleLocalSlideshowRetry();
+      return;
+    }
+    final generation = _localSlideshowGeneration;
     _localSlideshowBusy = true;
     try {
       final List<File> files;
@@ -243,14 +258,21 @@ class WallpaperService extends ChangeNotifier {
             .cast<File>()
             .toList();
       } on FileSystemException {
-        if (_settingsService.localSlideshowEnabled) _setLocalSlideshowStatus(LocalSlideshowStatus.folderUnreadable);
+        if (generation == _localSlideshowGeneration) {
+          _setLocalSlideshowStatus(LocalSlideshowStatus.folderUnreadable);
+          _scheduleLocalSlideshowRetry();
+        }
         return;
       }
-      if (!_settingsService.localSlideshowEnabled) return;
+      if (generation != _localSlideshowGeneration) return;
       if (files.isEmpty) {
         _setLocalSlideshowStatus(LocalSlideshowStatus.folderEmpty);
+        _scheduleLocalSlideshowRetry();
         return;
       }
+      _localSlideshowRetry?.cancel();
+      _localSlideshowRetry = null;
+      _localSlideshowRetryIndex = 0;
       files.sort((a, b) => a.path.compareTo(b.path));
       final currentIndex = files.indexWhere((file) => file.path == _localSlideshowFile?.path);
       _localSlideshowFile = files[(currentIndex + 1) % files.length];
@@ -259,6 +281,18 @@ class WallpaperService extends ChangeNotifier {
     } finally {
       _localSlideshowBusy = false;
     }
+  }
+
+  void _scheduleLocalSlideshowRetry() {
+    if (_localSlideshowRetry != null ||
+        _localSlideshowRetryIndex >= _localSlideshowRetryDelays.length) {
+      return;
+    }
+    final seconds = _localSlideshowRetryDelays[_localSlideshowRetryIndex++];
+    _localSlideshowRetry = Timer(Duration(seconds: seconds), () {
+      _localSlideshowRetry = null;
+      advanceLocalSlideshow();
+    });
   }
 
   void _updateRedditState() {
