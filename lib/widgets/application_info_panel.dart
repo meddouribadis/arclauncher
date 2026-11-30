@@ -234,8 +234,9 @@ onPressed: () async {
                                     final safePackageName = widget.application.packageName
                                         .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
                                     final savedImage = File('${docDir.path}/custom_banner_$safePackageName.png');
-                                    if (await File(media.path).exists()) {
-                                      await File(media.path).copy(savedImage.path);
+                                    final localPath = media.path;
+                                    if (localPath != null && await File(localPath).exists()) {
+                                      await File(localPath).copy(savedImage.path);
                                     } else {
                                       final bytes = await FLauncherChannel().loadContentUriImage(media.uri);
                                       await savedImage.writeAsBytes(bytes, flush: true);

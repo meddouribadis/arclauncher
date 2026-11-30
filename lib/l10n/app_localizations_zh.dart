@@ -72,6 +72,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hideStatusBarInGrid => '在网格中隐藏状态栏';
 
   @override
+  String get browseFiles => '浏览文件';
+
+  @override
   String get backButtonAction => '返回键操作';
 
   @override

@@ -72,6 +72,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get hideStatusBarInGrid => 'Ocultar barra de estado en la cuadrícula';
 
   @override
+  String get browseFiles => 'Examinar archivos';
+
+  @override
   String get backButtonAction => 'Acción del botón \'Atrás\'';
 
   @override
