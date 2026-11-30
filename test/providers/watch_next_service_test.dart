@@ -72,4 +72,48 @@ void main() {
       service.dispose();
     }
   });
+  testWidgets('mixes recommendation sources before applying the limit', (tester) async {
+    final channel = MockFLauncherChannel();
+    final settings = MockSettingsService();
+    when(settings.watchNextMaxItems).thenReturn(3);
+    when(channel.checkWatchNextPermission()).thenAnswer((_) async => true);
+    final records = <Map<dynamic, dynamic>>[
+      for (var id = 1; id <= 5; id++)
+        {'id': -id, 'title': 'A$id', 'packageName': 'app.a'},
+      {'id': -6, 'title': 'B', 'packageName': 'app.b'},
+      {'id': -7, 'title': 'C', 'packageName': 'app.c'},
+    ];
+    when(channel.getWatchNextItems()).thenAnswer((_) async => records);
+    final service = WatchNextService(channel, settingsService: settings);
+    try {
+      await tester.pump();
+      expect(service.items.map((item) => item.packageName).toSet(),
+          {'app.a', 'app.b', 'app.c'});
+      final firstOrder = service.items.map((item) => item.id).toList();
+      when(channel.getWatchNextItems()).thenAnswer((_) async => records.reversed.toList());
+      await service.refreshItems();
+      expect(service.items.map((item) => item.id), firstOrder);
+    } finally {
+      service.dispose();
+    }
+  });
+
+  testWidgets('uses watch history only for sources without recommendations', (tester) async {
+    final channel = MockFLauncherChannel();
+    when(channel.checkWatchNextPermission()).thenAnswer((_) async => true);
+    when(channel.getWatchNextItems()).thenAnswer((_) async => [
+      {'id': -1, 'title': 'Recommendation A', 'packageName': 'app.a'},
+      {'id': 1, 'title': 'History A', 'packageName': 'app.a'},
+      {'id': 2, 'title': 'History B', 'packageName': 'app.b'},
+      {'id': 3, 'title': 'History C', 'packageName': 'app.c'},
+    ]);
+    final service = WatchNextService(channel);
+    try {
+      await tester.pump();
+      expect(service.items.map((item) => item.id).toSet(), {-1, 2, 3});
+    } finally {
+      service.dispose();
+    }
+  });
+
 }

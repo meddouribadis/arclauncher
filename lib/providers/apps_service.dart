@@ -278,6 +278,10 @@ class AppsService extends ChangeNotifier
     });
   }
 
+  Future<void> reloadAfterLayoutRestore() async {
+    await _refreshState();
+  }
+
   Future<Iterable<String>> _refreshState({bool shouldNotifyListeners = true}) async {
     Future<List<App>> appsFromDatabaseFuture = _database.getApplications();
     Future<List<AppCategory>> appsCategoriesFuture = _database.getAppsCategories();

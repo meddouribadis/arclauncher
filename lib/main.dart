@@ -21,6 +21,7 @@ import 'dart:async';
 import 'package:arclauncher/database.dart';
 import 'package:arclauncher/flauncher_channel.dart';
 import 'package:arclauncher/providers/apps_service.dart';
+import 'package:arclauncher/providers/layout_backup_service.dart';
 import 'package:arclauncher/providers/clock_service.dart';
 import 'package:arclauncher/providers/launcher_state.dart';
 import 'package:arclauncher/providers/network_service.dart';
@@ -48,6 +49,7 @@ Future<void> main() async {
 
   runApp(MultiProvider(
       providers: [
+        Provider(create: (_) => LayoutBackupService(fLauncherDatabase, preferences: sharedPreferences)),
         ChangeNotifierProvider.value(value: clockService),
         ChangeNotifierProvider(
             create: (_) => SettingsService(sharedPreferences),
@@ -68,7 +70,7 @@ Future<void> main() async {
         ChangeNotifierProvider(
             create: (context) {
               final settingsService = Provider.of<SettingsService>(context, listen: false);
-              return WatchNextService(fLauncherChannel, settingsService: settingsService);
+              return WatchNextService(fLauncherChannel, settingsService: settingsService, changes: FLauncherChannel.watchNextChanges());
             },
             lazy: false
         ),

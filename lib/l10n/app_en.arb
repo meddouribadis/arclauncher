@@ -379,5 +379,9 @@
           "type": "String"
         }
       }
-    }
+    },
+    "wallpaperBuiltInGallery": "Built-in gallery",
+    "wallpaperCustomFolder": "Custom folder",
+    "wallpaperFolderPath": "Folder path",
+    "wallpaperFolderUnreadable": "Cannot read this folder. Check the path and permissions."
 }

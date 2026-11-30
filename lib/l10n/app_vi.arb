@@ -260,5 +260,9 @@
   "brightnessSlotDay": "9:00–15:00",
   "brightnessSlotAfternoon": "15:00–18:00",
   "brightnessSlotEvening": "18:00–22:00",
-  "brightnessSlotNight": "22:00–6:00"
+  "brightnessSlotNight": "22:00–6:00",
+  "wallpaperBuiltInGallery": "Thư viện tích hợp",
+  "wallpaperCustomFolder": "Thư mục riêng",
+  "wallpaperFolderPath": "Đường dẫn thư mục",
+  "wallpaperFolderUnreadable": "Không thể đọc thư mục này. Hãy kiểm tra đường dẫn và quyền truy cập."
 }

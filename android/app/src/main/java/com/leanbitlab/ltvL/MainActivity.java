@@ -48,8 +48,11 @@ import android.media.tv.TvContract;
 import android.media.tv.TvInputInfo;
 import android.media.tv.TvInputManager;
 import android.widget.Toast;
+import android.app.AlertDialog;
+import androidx.core.app.NotificationManagerCompat;
 import android.content.ComponentName;
 import android.database.Cursor;
+import android.database.ContentObserver;
 import android.Manifest;
 
 import androidx.annotation.NonNull;
@@ -154,6 +157,8 @@ public class MainActivity extends FlutterActivity {
     // System clock changes (NTP sync after boot, manual set, timezone change)
     // must repaint the clock within a frame, not on the next minute tick.
     private BroadcastReceiver clockChangeReceiver;
+    private EventChannel watchNextChanges;
+    private WatchNextChangeHandler watchNextChangeHandler;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -212,6 +217,10 @@ public class MainActivity extends FlutterActivity {
                 case "launchActivityFromAction" -> result.success(launchActivityFromAction(call.arguments()));
                 case "launchApp" -> result.success(launchApp(call.arguments()));
                 case "openSettings" -> result.success(openSettings());
+                case "openNotificationOverlaySettings" -> {
+                    openNotificationOverlaySettings(Boolean.TRUE.equals(call.arguments()));
+                    result.success(null);
+                }
                 case "installApk" -> result.success(installApk(call.arguments()));
                 case "getPrimaryAbi" -> result.success(Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : null);
                 case "requestInstallUnknownAppsPermission" -> {
@@ -383,6 +392,67 @@ public class MainActivity extends FlutterActivity {
 
         new EventChannel(messenger, NETWORK_EVENT_CHANNEL).setStreamHandler(
                 new NetworkEventStreamHandler(this));
+        watchNextChangeHandler = new WatchNextChangeHandler();
+        watchNextChanges = new EventChannel(messenger, "me.efesser.flauncher/event_watch_next");
+        watchNextChanges.setStreamHandler(watchNextChangeHandler);
+    }
+
+    @Override
+    public void cleanUpFlutterEngine(@NonNull FlutterEngine flutterEngine) {
+        if (watchNextChanges != null) {
+            watchNextChangeHandler.onCancel(null);
+            watchNextChanges.setStreamHandler(null);
+            watchNextChanges = null;
+            watchNextChangeHandler = null;
+        }
+        super.cleanUpFlutterEngine(flutterEngine);
+    }
+
+    private final class WatchNextChangeHandler implements EventChannel.StreamHandler {
+        private final Handler handler = new Handler(Looper.getMainLooper());
+        private ContentObserver observer;
+        private Runnable pending;
+
+        @Override
+        public void onListen(Object arguments, EventChannel.EventSink events) {
+            onCancel(null);
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+
+            observer = new ContentObserver(handler) {
+                @Override
+                public void onChange(boolean selfChange, Uri uri) {
+                    if (observer != this) return;
+                    if (pending != null) handler.removeCallbacks(pending);
+                    pending = () -> {
+                        pending = null;
+                        events.success(null);
+                    };
+                    handler.postDelayed(pending, 500);
+                }
+            };
+            register(TvContract.PreviewPrograms.CONTENT_URI);
+            register(TvContract.WatchNextPrograms.CONTENT_URI);
+        }
+
+        private void register(Uri uri) {
+            try {
+                getContentResolver().registerContentObserver(uri, true, observer);
+            } catch (SecurityException error) {
+                android.util.Log.w("MainActivity", "TV provider observer unavailable", error);
+            }
+        }
+
+        @Override
+        public void onCancel(Object arguments) {
+            if (pending != null) {
+                handler.removeCallbacks(pending);
+                pending = null;
+            }
+            if (observer != null) {
+                getContentResolver().unregisterContentObserver(observer);
+                observer = null;
+            }
+        }
     }
 
     private List<Map<String, Serializable>> getApplications() {
@@ -808,6 +878,47 @@ public class MainActivity extends FlutterActivity {
                     .setData(Uri.parse("package:" + getPackageName()));
             tryStartActivity(intent);
         }
+    }
+
+    private void openNotificationOverlaySettings(boolean russian) {
+        boolean enabled = NotificationOverlayService.isEnabled(this);
+        String toggle = enabled
+                ? (russian ? "Выключить показ" : "Turn off banners")
+                : (russian ? "Включить показ" : "Turn on banners");
+        String[] actions = {
+                russian ? "Доступ к уведомлениям" : "Notification access",
+                russian ? "Показ поверх приложений" : "Display over apps",
+                toggle
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(russian ? "Уведомления поверх приложений" : "Notification banners")
+                .setItems(actions, (dialog, index) -> {
+                    if (index == 2) {
+                        if (enabled || (Settings.canDrawOverlays(this)
+                                && NotificationManagerCompat.getEnabledListenerPackages(this)
+                                        .contains(getPackageName()))) {
+                            NotificationOverlayService.setEnabled(this, !enabled);
+                        } else {
+                            Toast.makeText(this, russian ? "Сначала выдайте оба разрешения"
+                                    : "Grant both permissions first", Toast.LENGTH_SHORT).show();
+                        }
+                        return;
+                    }
+                    Intent intent = index == 0
+                            ? new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                            : new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:" + getPackageName()));
+                    boolean opened = tryStartActivity(intent);
+                    if (!opened && index == 1) {
+                        opened = tryStartActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
+                    }
+                    if (!opened) {
+                        Toast.makeText(this, russian ? "Экран разрешения недоступен"
+                                : "Permission screen unavailable", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private boolean openAppInfo(String packageName) {
@@ -1300,8 +1411,9 @@ public class MainActivity extends FlutterActivity {
             return new ArrayList<>();
         }
 
-        List<Map<String, Object>> recommendations = queryHomePrograms(limit, true);
-        return recommendations.isEmpty() ? queryHomePrograms(limit, false) : recommendations;
+        List<Map<String, Object>> programs = queryHomePrograms(limit, true);
+        programs.addAll(queryHomePrograms(limit, false));
+        return programs;
     }
 
     private List<Map<String, Object>> queryHomePrograms(int limit, boolean preview) {
@@ -1319,6 +1431,7 @@ public class MainActivity extends FlutterActivity {
                 TvContract.WatchNextPrograms.COLUMN_PACKAGE_NAME,
                 TvContract.WatchNextPrograms.COLUMN_INTERNAL_PROVIDER_ID,
                 TvContract.WatchNextPrograms.COLUMN_DURATION_MILLIS,
+                TvContract.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS,
                 preview ? TvContract.PreviewPrograms.COLUMN_WEIGHT
                         : TvContract.WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS,
                 TvContract.WatchNextPrograms.COLUMN_INTENT_URI,
@@ -1356,6 +1469,7 @@ public class MainActivity extends FlutterActivity {
                             int pkgIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_PACKAGE_NAME);
                             int contentIdIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_INTERNAL_PROVIDER_ID);
                             int durationIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_DURATION_MILLIS);
+                            int positionIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS);
                             int lastEngIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS);
                             int intentUriIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_INTENT_URI);
                             int watchTypeIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_WATCH_NEXT_TYPE);
@@ -1394,8 +1508,11 @@ public class MainActivity extends FlutterActivity {
                                 ? cursor.getString(pkgIndex) : null);
                             item.put("contentId", (contentIdIndex >= 0 && !cursor.isNull(contentIdIndex))
                                 ? cursor.getString(contentIdIndex) : null);
-                            item.put("duration", (durationIndex >= 0 && !cursor.isNull(durationIndex))
-                                ? cursor.getInt(durationIndex) : null);
+                            Long duration = durationIndex >= 0 && !cursor.isNull(durationIndex)
+                                    ? cursor.getLong(durationIndex) : null;
+                            long position = positionIndex >= 0 && !cursor.isNull(positionIndex)
+                                    ? cursor.getLong(positionIndex) : 0;
+                            item.put("duration", duration);
 
                             item.put("intentUri", intentUri);
 
@@ -1410,7 +1527,10 @@ public class MainActivity extends FlutterActivity {
                                 item.put("lastEngagementDate", cursor.getLong(lastEngIndex));
                             }
 
-                            item.put("progressPercent", 0);
+                            if (duration != null && position > 0 && position < duration) {
+                                item.put("progressPercent",
+                                        Math.max(1, Math.min(99, (int) (position * 100.0 / duration))));
+                            }
 
                             items.add(item);
                             count++;
@@ -1427,7 +1547,7 @@ public class MainActivity extends FlutterActivity {
         }
 
         android.util.Log.d("MainActivity", (preview ? "PreviewPrograms" : "WatchNextPrograms") + ": count=" + items.size());
-        return items.subList(0, Math.min(items.size(), limit));
+        return items;
     }
 
     private boolean launchWatchNextItem(String packageName, String contentId, String action) {

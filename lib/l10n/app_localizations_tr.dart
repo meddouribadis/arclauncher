@@ -491,6 +491,22 @@ class AppLocalizationsTr extends AppLocalizations {
   String get wifiUsage => 'Wi-Fi kullanımı';
 
   @override
+  String get dailyWifiUsageGrantAccess => 'İstatistik erişimi';
+
+  @override
+  String get dailyWifiUsageGrantAccessSemantics =>
+      'İstatistik erişimine izin ver';
+
+  @override
+  String get dailyWifiUsageLabelDaily => 'Günlük: ';
+
+  @override
+  String get dailyWifiUsageLabelWeekly => 'Haftalık: ';
+
+  @override
+  String get dailyWifiUsageLabelMonthly => 'Aylık: ';
+
+  @override
   String get networkIndicator => 'Ağ göstergesi';
 
   @override
@@ -510,21 +526,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get grantPermission => 'İzin ver';
-
-  @override
-  String get dailyWifiUsageGrantAccess => 'İstatistik erişimi';
-
-  @override
-  String get dailyWifiUsageGrantAccessSemantics => 'İstatistik erişimine izin ver';
-
-  @override
-  String get dailyWifiUsageLabelDaily => 'Günlük: ';
-
-  @override
-  String get dailyWifiUsageLabelWeekly => 'Haftalık: ';
-
-  @override
-  String get dailyWifiUsageLabelMonthly => 'Aylık: ';
 
   @override
   String get checkStatus => 'Durumu denetle';
@@ -849,4 +850,17 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get brightnessSlotNight => '10 PM - 6 AM';
+
+  @override
+  String get wallpaperBuiltInGallery => 'Yerleşik galeri';
+
+  @override
+  String get wallpaperCustomFolder => 'Özel klasör';
+
+  @override
+  String get wallpaperFolderPath => 'Klasör yolu';
+
+  @override
+  String get wallpaperFolderUnreadable =>
+      'Bu klasör okunamıyor. Yolu ve izinleri kontrol edin.';
 }

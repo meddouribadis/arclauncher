@@ -178,6 +178,15 @@ class SettingsService extends ChangeNotifier {
 
   SettingsService(this._sharedPreferences);
 
+  String get pictureWallpaperDirectory =>
+      _sharedPreferences.getString('picture_wallpaper_directory') ?? '';
+
+  Future<void> setPictureWallpaperDirectory(String value) async {
+    await _sharedPreferences.setString('picture_wallpaper_directory', value);
+  }
+
+  void applyRestoredPreferences() => notifyListeners();
+
   Future<void> set(String key, bool value) async {
     await _sharedPreferences.setBool(key, value);
     notifyListeners();

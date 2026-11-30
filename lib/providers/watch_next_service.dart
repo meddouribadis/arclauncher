@@ -17,6 +17,8 @@
  */
 
 import 'dart:async';
+import 'dart:collection';
+import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -29,9 +31,13 @@ class WatchNextService extends ChangeNotifier {
   final FLauncherChannel _fLauncherChannel;
   final SettingsService? _settingsService;
 
+  final int _recommendationSeed = Random().nextInt(1 << 30);
+
   List<WatchNextItem> _allRawItems = [];
   List<WatchNextItem> _items = [];
   bool _isLoading = false;
+  StreamSubscription<void>? _providerChanges;
+  bool _pendingProviderRefresh = false;
   bool _hasPermission = false;
   int _activeHeroIndex = 0;
   final Map<String, Uint8List> _posterCache = {};
@@ -105,9 +111,11 @@ class WatchNextService extends ChangeNotifier {
     }
   }
 
-  WatchNextService(this._fLauncherChannel, {SettingsService? settingsService})
+  WatchNextService(this._fLauncherChannel, {SettingsService? settingsService, Stream<void>? changes})
       : _settingsService = settingsService {
     _settingsService?.addListener(_onSettingsChanged);
+    _providerChanges = changes?.listen((_) => unawaited(_refreshItems(reloadArtwork: true)),
+        onError: (Object error) => debugPrint("TV provider events unavailable: $error"));
     _init();
   }
 
@@ -127,6 +135,7 @@ class WatchNextService extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    unawaited(_providerChanges?.cancel());
     _settingsService?.removeListener(_onSettingsChanged);
     _refreshTimer?.cancel();
     _posterNotifyDebounce?.cancel();
@@ -172,29 +181,35 @@ class WatchNextService extends ChangeNotifier {
     }
   }
 
-  Future<void> refreshItems() async {
-    if (_disposed || _isLoading) return;
+  Future<void> refreshItems() => _refreshItems();
 
-    if (!_hasPermission) {
-      await checkPermission();
-      if (_disposed) return;
-      if (!_hasPermission) {
-        _allRawItems = [];
-        _items = [];
-        notifyListeners();
-        return;
-      }
+  Future<void> _refreshItems({bool reloadArtwork = false}) async {
+    if (_disposed) return;
+    if (_isLoading) {
+      _pendingProviderRefresh = _pendingProviderRefresh || reloadArtwork;
+      return;
     }
 
     _isLoading = true;
     notifyListeners();
 
     try {
+      if (!_hasPermission) {
+        await checkPermission();
+        if (_disposed) return;
+        if (!_hasPermission) {
+          _allRawItems = [];
+          _items = [];
+          return;
+        }
+      }
+
       final results = await _fLauncherChannel.getWatchNextItems();
       if (_disposed) return;
       _allRawItems = results.map((map) => WatchNextItem.fromMap(map)).toList();
+      if (reloadArtwork) _posterRetryCounts.clear();
       _applyFilterAndNotify();
-      unawaited(_preloadInitialPosters());
+      unawaited(_preloadInitialPosters(reloadArtwork: reloadArtwork));
       _scheduleFailedPosterRetry();
     } catch (e) {
       debugPrint('WatchNext: Error loading items: $e');
@@ -202,7 +217,41 @@ class WatchNextService extends ChangeNotifier {
       _items = [];
     } finally {
       _isLoading = false;
-      if (!_disposed) notifyListeners();
+      if (!_disposed) {
+        notifyListeners();
+        if (_pendingProviderRefresh) {
+          _pendingProviderRefresh = false;
+          unawaited(_refreshItems(reloadArtwork: true));
+        }
+      }
+    }
+  }
+
+  Iterable<WatchNextItem> _mixedRecommendations(List<WatchNextItem> items) sync* {
+    final byApp = <String, List<WatchNextItem>>{};
+    for (final item in items) {
+      byApp.putIfAbsent(item.packageName ?? '', () => []).add(item);
+    }
+    final apps = byApp.keys.toList()
+      ..sort((a, b) {
+        final order = Object.hash(_recommendationSeed, a)
+            .compareTo(Object.hash(_recommendationSeed, b));
+        return order == 0 ? a.compareTo(b) : order;
+      });
+    final queues = Queue<Queue<WatchNextItem>>();
+    for (final app in apps) {
+      final cards = byApp[app]!
+        ..sort((a, b) {
+          final order = Object.hash(_recommendationSeed, a.id)
+              .compareTo(Object.hash(_recommendationSeed, b.id));
+          return order == 0 ? a.id.compareTo(b.id) : order;
+        });
+      queues.add(Queue.of(cards));
+    }
+    while (queues.isNotEmpty) {
+      final cards = queues.removeFirst();
+      yield cards.removeFirst();
+      if (cards.isNotEmpty) queues.addLast(cards);
     }
   }
 
@@ -210,7 +259,7 @@ class WatchNextService extends ChangeNotifier {
     final excluded = _settingsService?.watchNextExcludedPackages ?? const [];
     final hideWithoutImages = _settingsService?.watchNextHideProgramsWithoutImages ?? false;
     final maxItems = _settingsService?.watchNextMaxItems ?? 0;
-    Iterable<WatchNextItem> filtered = _allRawItems.where((item) {
+    final filtered = _allRawItems.where((item) {
       final pkg = item.packageName;
       if (pkg != null && excluded.contains(pkg)) {
         return false;
@@ -219,12 +268,25 @@ class WatchNextService extends ChangeNotifier {
         return false;
       }
       return true;
-    });
+    }).toList();
 
-    if (maxItems > 0) {
-      filtered = filtered.take(maxItems);
+    // Android assigns negative IDs to PreviewPrograms. Supplement the
+    // recommendation row with history only for apps missing after filtering.
+    final recommendations = filtered.where((item) => item.id < 0).toList();
+    Iterable<WatchNextItem> ordered = filtered;
+    if (recommendations.isNotEmpty) {
+      final recommendedApps = recommendations.map((item) => item.packageName).toSet();
+      ordered = _mixedRecommendations([
+        ...recommendations,
+        ...filtered.where((item) => item.id >= 0 &&
+            !recommendedApps.contains(item.packageName)),
+      ]);
     }
-    _items = filtered.toList();
+    final limit = maxItems > 0 ? maxItems : 50;
+    final activeId = activeHeroItem?.id;
+    _items = ordered.take(limit).toList();
+    final activeIndex = _items.indexWhere((item) => item.id == activeId);
+    if (activeIndex >= 0) _activeHeroIndex = activeIndex;
 
     if (_activeHeroIndex >= _items.length) {
       _activeHeroIndex = 0;
@@ -233,17 +295,17 @@ class WatchNextService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _preloadInitialPosters() {
+  Future<void> _preloadInitialPosters({required bool reloadArtwork}) {
     final pendingUris = _items
         .map((item) => getPosterUriForItem(item))
         .whereType<String>()
-        .where((uri) => !_posterCache.containsKey(uri))
+        .where((uri) => reloadArtwork || !_posterCache.containsKey(uri))
         .toSet()
         .toList(growable: false);
-    return _loadPosterBatch(pendingUris);
+    return _loadPosterBatch(pendingUris, reloadArtwork: reloadArtwork);
   }
 
-  Future<void> _loadPosterBatch(List<String> pendingUris) async {
+  Future<void> _loadPosterBatch(List<String> pendingUris, {bool reloadArtwork = false}) async {
     if (pendingUris.isEmpty) return;
     int nextIndex = 0;
     Future<void> worker() async {
@@ -252,7 +314,7 @@ class WatchNextService extends ChangeNotifier {
         if (uri.startsWith('placeholder://')) {
           ensurePosterLoaded(uri);
         } else {
-          await _loadPosterImage(uri);
+          await _loadPosterImage(uri, reloadArtwork: reloadArtwork);
         }
       }
     }
@@ -286,13 +348,15 @@ class WatchNextService extends ChangeNotifier {
     unawaited(_loadPosterImage(uri));
   }
 
-  Future<void> _loadPosterImage(String uri) async {
-    if (_disposed || _posterCache.containsKey(uri) || _loadingPosters.contains(uri)) {
+  Future<void> _loadPosterImage(String uri, {bool reloadArtwork = false}) async {
+    if (_disposed || (!reloadArtwork && _posterCache.containsKey(uri)) || _loadingPosters.contains(uri)) {
       return;
     }
     _loadingPosters.add(uri);
     try {
-      final imageBytes = await _fLauncherChannel.loadWatchNextImage(uri)
+      final imageBytes = await (reloadArtwork
+              ? _fLauncherChannel.loadContentUriImage(uri)
+              : _fLauncherChannel.loadWatchNextImage(uri))
           .timeout(const Duration(seconds: 10));
 
       if (_disposed) return;

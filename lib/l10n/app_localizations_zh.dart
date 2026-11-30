@@ -480,6 +480,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wifiUsage => 'WiFi 使用情况';
 
   @override
+  String get dailyWifiUsageGrantAccess => '使用统计权限';
+
+  @override
+  String get dailyWifiUsageGrantAccessSemantics => '授予使用统计权限';
+
+  @override
+  String get dailyWifiUsageLabelDaily => '每天：';
+
+  @override
+  String get dailyWifiUsageLabelWeekly => '每周：';
+
+  @override
+  String get dailyWifiUsageLabelMonthly => '每月：';
+
+  @override
   String get networkIndicator => '网络指示器';
 
   @override
@@ -499,21 +514,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get grantPermission => '授予权限';
-
-  @override
-  String get dailyWifiUsageGrantAccess => '使用统计权限';
-
-  @override
-  String get dailyWifiUsageGrantAccessSemantics => '授予使用统计权限';
-
-  @override
-  String get dailyWifiUsageLabelDaily => '每天：';
-
-  @override
-  String get dailyWifiUsageLabelWeekly => '每周：';
-
-  @override
-  String get dailyWifiUsageLabelMonthly => '每月：';
 
   @override
   String get checkStatus => '检查状态';
@@ -826,4 +826,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get brightnessSlotNight => '夜间 10 点 - 早上 6 点';
+
+  @override
+  String get wallpaperBuiltInGallery => '内置图库';
+
+  @override
+  String get wallpaperCustomFolder => '自定义文件夹';
+
+  @override
+  String get wallpaperFolderPath => '文件夹路径';
+
+  @override
+  String get wallpaperFolderUnreadable => '无法读取此文件夹。请检查路径和访问权限。';
 }
