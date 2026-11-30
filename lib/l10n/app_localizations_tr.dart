@@ -73,6 +73,8 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get browseFiles => 'Dosyalara göz at';
+
+  @override
   String get wallpaperProviderSettings => 'Sağlayıcı ayarları';
 
   @override

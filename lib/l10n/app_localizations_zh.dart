@@ -73,6 +73,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get browseFiles => '浏览文件';
+
+  @override
   String get wallpaperProviderSettings => '提供者设置';
 
   @override

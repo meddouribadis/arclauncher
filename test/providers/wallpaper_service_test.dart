@@ -238,6 +238,9 @@ void main() {
       expect(wallpaperService.isDayTime(at(11)), isFalse);
       expect(wallpaperService.isDayTime(at(12)), isTrue);
       expect(wallpaperService.isDayTime(at(23)), isTrue);
+    });
+  });
+
   group("plugin wallpaper", () {
     test("fetches from the selected provider and displays the image", () async {
       TestWidgetsFlutterBinding.ensureInitialized();

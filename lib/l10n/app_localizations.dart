@@ -235,6 +235,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Browse files'**
   String get browseFiles;
+
   /// No description provided for @wallpaperProviderSettings.
   ///
   /// In en, this message translates to:

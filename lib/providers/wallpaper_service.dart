@@ -352,11 +352,8 @@ class WallpaperService extends ChangeNotifier {
     if (!isInitialized) return null;
     if (_settingsService.redditWallpaperEnabled) return null;
     if (_settingsService.unsplashSlideshowEnabled) return null;
-<<<<<<< HEAD
     if (_settingsService.wallpaperProviderUuid != null) return null;
-=======
     if (_settingsService.openverseSlideshowEnabled) return null;
->>>>>>> feature/openverse-slideshow
 
     final isDay = isDayTime(DateTime.now());
     final enabled = _settingsService.timeBasedWallpaperEnabled;
@@ -406,19 +403,15 @@ class WallpaperService extends ChangeNotifier {
 
     final slideshowFile = _slideshowFile;
     final redditFile = _redditFile;
-<<<<<<< HEAD
     final pluginFile = _pluginWallpaperFile;
     final pluginVideoUri = pluginWallpaperVideoUri;
+    final openverseFile = _openverseFile;
     if (pluginVideoUri != null) {
       // The plugin video background covers the screen instead of an image.
       newWallpaper = null;
     } else if (_settingsService.wallpaperProviderUuid != null && pluginFile != null && pluginFile.existsSync()) {
       newWallpaper = FileImage(pluginFile);
     } else if (_settingsService.redditWallpaperEnabled && redditFile != null && redditFile.existsSync()) {
-=======
-    final openverseFile = _openverseFile;
-    if (_settingsService.redditWallpaperEnabled && redditFile != null && redditFile.existsSync()) {
->>>>>>> feature/openverse-slideshow
       newWallpaper = FileImage(redditFile);
     } else if (_settingsService.unsplashSlideshowEnabled && slideshowFile != null && slideshowFile.existsSync()) {
       newWallpaper = FileImage(slideshowFile);

@@ -39,6 +39,36 @@ This project and everyone participating in it is governed by our [Code of Conduc
    flutter test
    ```
 
+### Running on a device
+
+The app uses product flavors, so plain `flutter run` fails: pick the `play`
+or `github` flavor.
+
+**Android TV emulator**:
+
+1. In Device Manager, create an **Android TV** image (e.g. Android TV 1080p,
+   API 34+). The app's minSdk is 24, so older TV images refuse to install.
+2. Run with the flavor:
+   ```bash
+   fvm flutter run --flavor play -d <emulator-id>
+   ```
+   (`flutter devices` lists the emulator id.)
+3. If you install the APK manually, note that debug builds use the
+   application ID `com.omeda.arc.debug`:
+   ```bash
+   fvm flutter build apk --flavor play --debug
+   adb install -r build/app/outputs/flutter-apk/app-play-debug.apk
+   adb shell am start -n com.omeda.arc.debug/com.omeda.arc.MainActivity
+   ```
+4. To test launcher behavior, set it as the HOME app:
+   ```bash
+   adb shell cmd package set-home-activity com.omeda.arc.debug/com.omeda.arc.MainActivity
+   ```
+   then press HOME on the emulator.
+
+**Real device / set-top box**: enable Developer options and ADB, then run
+the same commands with `-d <device-id>`.
+
 ---
 
 ## Commit & PR Title Guidelines

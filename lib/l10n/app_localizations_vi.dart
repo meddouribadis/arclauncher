@@ -73,6 +73,8 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get browseFiles => 'Duyệt tệp';
+
+  @override
   String get wallpaperProviderSettings => 'Cài đặt nhà cung cấp';
 
   @override

@@ -73,6 +73,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get browseFiles => 'Browse files';
+
+  @override
   String get wallpaperProviderSettings => 'Provider settings';
 
   @override

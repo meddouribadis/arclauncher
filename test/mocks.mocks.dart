@@ -487,6 +487,17 @@ class MockFLauncherChannel extends _i1.Mock implements _i2.FLauncherChannel {
       ) as _i10.Future<bool>);
 
   @override
+  _i10.Future<String?> pickFileViaFileExplorer(String? mimeType) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #pickFileViaFileExplorer,
+          [mimeType],
+        ),
+        returnValue: _i10.Future<String?>.value(),
+        returnValueForMissingStub: _i10.Future<String?>.value(),
+      ) as _i10.Future<String?>);
+
+  @override
   _i10.Future<Map<String, dynamic>> getActiveNetworkInformation() =>
       (super.noSuchMethod(
         Invocation.method(
@@ -907,7 +918,6 @@ class MockWallpaperService extends _i1.Mock implements _i14.WallpaperService {
       ) as bool);
 
   @override
-  _i9.Future<void> pickWallpaper(_i15.File? sourceFile) => (super.noSuchMethod(
   _i10.Future<void> pickWallpaper(_i15.File? sourceFile) => (super.noSuchMethod(
         Invocation.method(
           #pickWallpaper,
@@ -2496,28 +2506,27 @@ class MockSettingsService extends _i1.Mock implements _i18.SettingsService {
       ) as _i10.Future<void>);
 
   @override
-  _i9.Future<void> setTimeBasedDayStartHour(int? value) => (super.noSuchMethod(
+  _i10.Future<void> setTimeBasedDayStartHour(int? value) => (super.noSuchMethod(
         Invocation.method(
           #setTimeBasedDayStartHour,
           [value],
         ),
-        returnValue: _i9.Future<void>.value(),
-        returnValueForMissingStub: _i9.Future<void>.value(),
-      ) as _i9.Future<void>);
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
 
   @override
-  _i9.Future<void> setTimeBasedNightStartHour(int? value) =>
+  _i10.Future<void> setTimeBasedNightStartHour(int? value) =>
       (super.noSuchMethod(
         Invocation.method(
           #setTimeBasedNightStartHour,
           [value],
         ),
-        returnValue: _i9.Future<void>.value(),
-        returnValueForMissingStub: _i9.Future<void>.value(),
-      ) as _i9.Future<void>);
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
 
   @override
-  _i9.Future<void> setUnsplashAccessKey(String? key) => (super.noSuchMethod(
   _i10.Future<void> setWallpaperProviderUuid(String? value) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -2550,43 +2559,39 @@ class MockSettingsService extends _i1.Mock implements _i18.SettingsService {
       ) as _i10.Future<void>);
 
   @override
-<<<<<<< HEAD
-  _i10.Future<void> setUnsplashSources({
-=======
-  _i9.Future<void> setOpenverseSlideshowEnabled(bool? value) =>
+  _i10.Future<void> setOpenverseSlideshowEnabled(bool? value) =>
       (super.noSuchMethod(
         Invocation.method(
           #setOpenverseSlideshowEnabled,
           [value],
         ),
-        returnValue: _i9.Future<void>.value(),
-        returnValueForMissingStub: _i9.Future<void>.value(),
-      ) as _i9.Future<void>);
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
 
   @override
-  _i9.Future<void> setOpenverseIntervalMinutes(int? minutes) =>
+  _i10.Future<void> setOpenverseIntervalMinutes(int? minutes) =>
       (super.noSuchMethod(
         Invocation.method(
           #setOpenverseIntervalMinutes,
           [minutes],
         ),
-        returnValue: _i9.Future<void>.value(),
-        returnValueForMissingStub: _i9.Future<void>.value(),
-      ) as _i9.Future<void>);
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
 
   @override
-  _i9.Future<void> setOpenverseQuery(String? query) => (super.noSuchMethod(
+  _i10.Future<void> setOpenverseQuery(String? query) => (super.noSuchMethod(
         Invocation.method(
           #setOpenverseQuery,
           [query],
         ),
-        returnValue: _i9.Future<void>.value(),
-        returnValueForMissingStub: _i9.Future<void>.value(),
-      ) as _i9.Future<void>);
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
 
   @override
-  _i9.Future<void> setUnsplashSources({
->>>>>>> feature/openverse-slideshow
+  _i10.Future<void> setUnsplashSources({
     required bool? day,
     required List<String>? keys,
   }) =>
