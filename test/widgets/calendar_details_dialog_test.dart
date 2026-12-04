@@ -1,9 +1,12 @@
 import 'package:arclauncher/l10n/app_localizations.dart';
+import 'package:arclauncher/providers/clock_service.dart';
 import 'package:arclauncher/widgets/calendar_details_dialog.dart';
 import 'package:arclauncher/widgets/header_panel_dialog.dart';
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 /// Theme of the app (FLauncherApp) as far as the panel uses it.
 ThemeData arcTheme() => ThemeData(
@@ -115,28 +118,35 @@ void main() {
       Locale? locale,
       Size size = const Size(1920, 1080),
       ThemeData? theme,
+      ClockService? clock,
     }) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(
+      final app = MaterialApp(
         // A new app per call: a dialog opened before does not survive.
-        MaterialApp(
-          key: UniqueKey(),
-          theme: theme,
-          locale: locale,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Builder(
-            builder: (context) => TextButton(
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (_) => CalendarDetailsDialog(now: now),
-              ),
-              child: const Text('open'),
+        key: UniqueKey(),
+        theme: theme,
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => CalendarDetailsDialog(now: now),
             ),
+            child: const Text('open'),
           ),
         ),
+      );
+      await tester.pumpWidget(
+        clock == null
+            ? app
+            : ChangeNotifierProvider<ClockService>.value(
+                value: clock,
+                child: app,
+              ),
       );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
@@ -348,6 +358,31 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(CalendarDetailsDialog), findsNothing);
+    });
+
+    testWidgets('today comes from the clock service and follows it', (
+      tester,
+    ) async {
+      var systemNow = DateTime(2026, 12, 17, 23, 58);
+      late ClockService clock;
+      withClock(Clock(() => systemNow), () => clock = ClockService());
+      addTearDown(clock.dispose);
+
+      await open(tester, locale: spanish, clock: clock);
+      expect(find.text('Diciembre de 2026'), findsOneWidget);
+      Finder highlightedDay(int number) => find.descendant(
+        of: find.byKey(const Key('calendar_today')),
+        matching: day(number),
+      );
+      expect(highlightedDay(17), findsOneWidget);
+
+      // Midnight: the calendar follows the clock service.
+      systemNow = DateTime(2026, 12, 18, 0, 1);
+      withClock(Clock(() => systemNow), clock.refresh);
+      await tester.pump();
+
+      expect(highlightedDay(18), findsOneWidget);
+      expect(day(18), findsOneWidget);
     });
 
     // Logical sizes (px / density) of a 1080p TV: the tightest one is density

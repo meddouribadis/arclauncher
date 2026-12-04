@@ -1,7 +1,9 @@
 import 'package:arclauncher/l10n/app_localizations.dart';
+import 'package:arclauncher/providers/clock_service.dart';
 import 'package:arclauncher/widgets/header_panel_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
 /// Month calendar that opens from the date in the status bar. No network, no
 /// navigation inside the panel. The panel is a [HeaderPanelDialog]: «Close»
@@ -10,14 +12,15 @@ import 'package:intl/intl.dart';
 class CalendarDetailsDialog extends StatelessWidget {
   const CalendarDetailsDialog({super.key, this.now});
 
-  /// Today: its month is shown, its day is highlighted. A parameter, so that
-  /// tests do not depend on the clock.
+  /// Today: its month is shown, its day is highlighted. The date comes from
+  /// the [ClockService], the same source as the status bar. A parameter, so
+  /// that tests do not depend on the clock.
   final DateTime? now;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final today = now ?? DateTime.now();
+    final today = now ?? context.watch<ClockService>().now;
     // The first day of the week comes with the locale: Sunday for English,
     // Monday for Spanish.
     // Material counts the days from Sunday (0), DateTime from Monday (1).

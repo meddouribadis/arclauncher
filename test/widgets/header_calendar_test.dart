@@ -159,7 +159,8 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    // What FLauncher does on HOME: everything above the home page is closed.
+    // What FLauncher does on HOME: everything opened above the home page is
+    // closed in the root navigator.
     FLauncherChannel.setHomePressedHandler(
       () => Navigator.of(
         tester.element(find.byType(FocusAwareAppBar)),
@@ -170,6 +171,11 @@ void main() {
     await fromGear(tester);
     await press(tester, LogicalKeyboardKey.select);
     expect(calendar(), findsOneWidget);
+    // The calendar is a route of the root navigator, where HOME closes it.
+    expect(
+      Navigator.of(tester.element(calendar()), rootNavigator: true).canPop(),
+      isTrue,
+    );
 
     tester.binding.defaultBinaryMessenger.handlePlatformMessage(
       'me.efesser.flauncher/method',
@@ -181,7 +187,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(calendar(), findsNothing);
-    expect(dateFocused(tester), isTrue);
+    // The focus is not left in the closed panel. (After HOME FLauncher moves
+    // it on: to the first card of the page, when there is one.)
+    expect(
+      FocusManager.instance.primaryFocus!.context!
+          .findAncestorWidgetOfExactType<CalendarDetailsDialog>(),
+      isNull,
+    );
   });
 
   testWidgets('the visible gap between the date and the clock stays 16 px', (
