@@ -1,3 +1,4 @@
+import 'package:arclauncher/l10n/app_localizations.dart';
 import 'package:arclauncher/widgets/settings/settings_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -6,6 +7,7 @@ import '../providers/launcher_state.dart';
 import '../providers/network_service.dart';
 import '../providers/settings_service.dart';
 import 'app_bar_focus_ring.dart';
+import 'calendar_details_dialog.dart';
 import 'daily_wifi_usage_widget.dart';
 import 'date_time_widget.dart';
 import 'network_widget.dart';
@@ -27,16 +29,19 @@ class FocusAwareAppBarState extends State<FocusAwareAppBar>
 {
   bool focused = false;
   late FocusNode _settingsFocusNode;
+  late FocusNode _dateFocusNode;
 
   @override
   void initState() {
     super.initState();
     _settingsFocusNode = FocusNode();
+    _dateFocusNode = FocusNode();
   }
 
   @override
   void dispose() {
     _settingsFocusNode.dispose();
+    _dateFocusNode.dispose();
     super.dispose();
   }
 
@@ -168,17 +173,27 @@ class FocusAwareAppBarState extends State<FocusAwareAppBar>
                   return Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Date
+                      // Date: OK opens the calendar.
                       if (dateTimeSettings.showDateInStatusBar)
-                        DateTimeWidget(
-                          dateTimeSettings.dateFormat,
-                          key: const Key("statusbar_date"),
-                          updateInterval: const Duration(minutes: 1),
-                          textStyle: textStyle,
+                        AppBarFocusRing(
+                          focusNode: _dateFocusNode,
+                          semanticLabel: AppLocalizations.of(context)!.calendar,
+                          onPressed: () => showDialog<void>(
+                            context: context,
+                            builder: (_) => const CalendarDetailsDialog(),
+                          ),
+                          child: DateTimeWidget(
+                            dateTimeSettings.dateFormat,
+                            key: const Key("statusbar_date"),
+                            updateInterval: const Duration(minutes: 1),
+                            textStyle: textStyle,
+                          ),
                         ),
-                      
+
+                      // The focus ring adds 6 px on its right: the visible gap
+                      // stays 16 px.
                       if (dateTimeSettings.showDateInStatusBar && dateTimeSettings.showTimeInStatusBar)
-                          const SizedBox(width: 16),
+                          const SizedBox(width: 10),
 
                       // Clock
                       if (dateTimeSettings.showTimeInStatusBar)

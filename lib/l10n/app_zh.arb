@@ -255,5 +255,7 @@
   "brightnessSlotDay": "上午 9 点 - 下午 3 点",
   "brightnessSlotAfternoon": "下午 3 点 - 下午 6 点",
   "brightnessSlotEvening": "下午 6 点 - 晚上 10 点",
-  "brightnessSlotNight": "夜间 10 点 - 早上 6 点"
+  "brightnessSlotNight": "夜间 10 点 - 早上 6 点",
+  "calendar": "日历",
+  "close": "关闭"
 }

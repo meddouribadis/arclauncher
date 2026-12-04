@@ -841,4 +841,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get brightnessSlotNight => '10 PM - 6 AM';
+
+  @override
+  String get calendar => 'Calendario';
+
+  @override
+  String get close => 'Cerrar';
 }

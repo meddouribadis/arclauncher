@@ -811,4 +811,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get brightnessSlotNight => '夜间 10 点 - 早上 6 点';
+
+  @override
+  String get calendar => '日历';
+
+  @override
+  String get close => '关闭';
 }
