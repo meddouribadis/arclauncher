@@ -122,6 +122,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(tester.getSize(find.byType(Card).first), const Size(320, 180));
+
     final focused = FocusManager.instance.primaryFocus;
     expect(focused?.context, isNotNull);
     expect(

@@ -26,6 +26,7 @@ import 'package:arclauncher/actions.dart';
 import 'package:arclauncher/custom_traversal_policy.dart';
 import 'package:arclauncher/flauncher_channel.dart';
 import 'package:arclauncher/providers/apps_service.dart';
+import 'package:arclauncher/providers/network_service.dart';
 import 'package:arclauncher/providers/launcher_state.dart';
 import 'package:arclauncher/providers/settings_service.dart';
 import 'package:arclauncher/providers/wallpaper_service.dart';
@@ -53,6 +54,13 @@ const _kDockOuterPadding = EdgeInsets.only(
   top: 10,
   bottom: 16,
 );
+
+const double _dockBlurSigma = 2;
+const double _dockInnerVerticalPadding = 5;
+const double _categoryTitleVerticalPadding = 8;
+const double _categoryBottomPadding = 8;
+const double _categoryGridRowSpacing = 12;
+const double _homeCategoryTitleVisibleFraction = 0.6;
 
 class FLauncher extends StatefulWidget {
   const FLauncher({super.key});
@@ -88,6 +96,7 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       context.read<WatchNextService>().refreshPermissionAndItems();
+      context.read<NetworkService>().refreshPermissionAndUsage();
     }
   }
 
@@ -124,11 +133,17 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
                 return Stack(
                   children: [
                     // Crossfade between wallpapers (each one has a revision-based key).
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 1500),
-                      child: hasHeroBackdrop
-                          ? const SizedBox.shrink(key: ValueKey('occluded_wallpaper'))
-                          : _wallpaper(context, wallpaperService),
+                    ListenableBuilder(
+                      listenable: _heroBackdropBaker,
+                      builder: (context, _) => AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 1500),
+                        child: hasHeroBackdrop &&
+                                _heroBackdropBaker.textures?.hero != null
+                            ? const SizedBox.shrink(
+                                key: ValueKey('occluded_wallpaper'),
+                              )
+                            : _wallpaper(context, wallpaperService),
+                      ),
                     ),
                     // Hero items crossfade once baked simultaneously with dock blur.
                     AnimatedSwitcher(
@@ -297,7 +312,77 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
 
     if (favoriteApps.isEmpty && otherSections.isEmpty) return _emptyState(context);
 
-    final watchNextSpace = watchNextBigPicture ? 385 : 410;
+    final media = MediaQuery.of(context);
+    final viewportHeight = media.size.height - media.padding.top - kToolbarHeight;
+    final hasWatchNextCards = context.select<WatchNextService, bool>(
+      (service) => service.hasPermission && service.items.isNotEmpty,
+    );
+    final showCategoryTitles = context.select<SettingsService, bool>(
+      (service) => service.showCategoryTitles,
+    );
+    var reservedHeight = reserveWatchNextSpace
+        ? (watchNextBigPicture ? 385.0 : 410.0)
+        : 150.0;
+    final compactWatchNext =
+        reserveWatchNextSpace && hasWatchNextCards && !watchNextBigPicture;
+    // Without the dock, the first category stands in for it above the fold:
+    // it is counted in full, and only the title of the next one is revealed.
+    Category? leadingCategory;
+    if (favoriteApps.isEmpty && compactWatchNext) {
+      final categories = otherSections
+          .whereType<Category>()
+          .where((section) => section.applications.isNotEmpty);
+      final firstCategory = categories.firstOrNull;
+      if (firstCategory != null && categories.skip(1).isNotEmpty) {
+        leadingCategory = firstCategory;
+      }
+    }
+    if ((favoriteApps.isNotEmpty || leadingCategory != null) &&
+        (!reserveWatchNextSpace || compactWatchNext)) {
+      reservedHeight = reserveWatchNextSpace ? kWatchNextCleanSectionHeight : 0;
+      if (favoriteApps.isNotEmpty) {
+        final dockHeight =
+            appCardRowExtentFromContentWidth(
+              max(0.0, media.size.width - _kDockOuterPadding.horizontal),
+            ) +
+            (showAppNames ? kAppNameLabelHeight : 0) +
+            _kDockOuterPadding.vertical +
+            2 * _dockInnerVerticalPadding;
+        reservedHeight += dockHeight;
+      }
+      for (final section in otherSections) {
+        if (section is LauncherSpacer) {
+          reservedHeight += section.height.toDouble();
+        } else if (section is Category && section.applications.isNotEmpty) {
+          final isLeading = identical(section, leadingCategory);
+          if (showCategoryTitles) {
+            final title = TextPainter(
+              text: TextSpan(
+                text: section.name,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              textDirection: Directionality.of(context),
+              textScaler: media.textScaler,
+              maxLines: 1,
+            )..layout();
+            reservedHeight += isLeading
+                ? 2 * _categoryTitleVerticalPadding + title.height
+                : _categoryTitleVerticalPadding +
+                      title.height * _homeCategoryTitleVisibleFraction;
+            title.dispose();
+          }
+          if (isLeading) {
+            reservedHeight += _categoryContentHeight(
+              section,
+              media.size.width,
+              showAppNames: showAppNames,
+            );
+            continue;
+          }
+          break;
+        }
+      }
+    }
 
     return CustomScrollView(
       controller: _scrollController,
@@ -305,13 +390,7 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
         if (favoriteApps.isNotEmpty || showWatchNextSection) ...[
           SliverToBoxAdapter(
             child: SizedBox(
-              height: max(
-                0.0,
-                MediaQuery.of(context).size.height -
-                    MediaQuery.of(context).padding.top -
-                    kToolbarHeight -
-                    (reserveWatchNextSpace ? watchNextSpace : 150),
-              ),
+              height: max(0.0, viewportHeight - reservedHeight),
             ),
           ),
           if (showWatchNextSection)
@@ -359,6 +438,27 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
     return MediaQuery.of(context).size.height - MediaQuery.of(context).padding.top - kToolbarHeight;
   }
 
+  /// Height of a category as the page builds it: its rows, the names under
+  /// the icons and the space below the last row.
+  double _categoryContentHeight(
+    Category category,
+    double viewportWidth, {
+    required bool showAppNames,
+  }) {
+    final labelHeight = showAppNames ? kAppNameLabelHeight : 0.0;
+    if (category.type == CategoryType.row) {
+      return category.rowHeight + labelHeight + _categoryBottomPadding;
+    }
+    final rowCount = (category.applications.length / category.columnsCount).ceil();
+    final rowHeight = appCardRowExtentFromContentWidth(
+      max(0.0, viewportWidth - 2 * kLauncherSectionHorizontalPadding),
+      columnCount: category.columnsCount,
+    );
+    return rowCount * (rowHeight + labelHeight) +
+        (rowCount - 1) * _categoryGridRowSpacing +
+        _categoryBottomPadding;
+  }
+
   List<Widget> _buildSectionSlivers(
     List<LauncherSection> sections, {
     bool firstCategoryAlreadyFound = false,
@@ -396,7 +496,11 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
             builder: (context, showTitle, _) {
               if (showTitle) {
                 return Padding(
-                  padding: const EdgeInsets.only(left: 40, bottom: 8, top: 8),
+                  padding: const EdgeInsets.only(
+                    left: 40,
+                    bottom: _categoryTitleVerticalPadding,
+                    top: _categoryTitleVerticalPadding,
+                  ),
                   child: Text(
                     category.name,
                     style: Theme.of(context).textTheme.titleLarge!.copyWith(
@@ -419,7 +523,7 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
                 padding: const EdgeInsets.only(
                   left: kLauncherSectionHorizontalPadding,
                   right: kLauncherSectionHorizontalPadding,
-                  bottom: 8,
+                  bottom: _categoryBottomPadding,
                 ),
                 child: CategoryRow(
                   key: sectionKey,
@@ -443,14 +547,14 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
               padding: const EdgeInsets.only(
                 left: kLauncherSectionHorizontalPadding,
                 right: kLauncherSectionHorizontalPadding,
-                bottom: 8,
+                bottom: _categoryBottomPadding,
               ),
               sliver: SliverGrid(
                 key: sectionKey,
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: category.columnsCount,
                   childAspectRatio: gridAspectRatio,
-                  mainAxisSpacing: 12,
+                  mainAxisSpacing: _categoryGridRowSpacing,
                   crossAxisSpacing: 0,
                 ),
                 delegate: SliverChildBuilderDelegate(
@@ -624,11 +728,13 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
     final content = CustomPaint(
       foregroundPainter: const DockContourPainter(radius: dockBorderRadius, strokeWidth: 1.0),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 5),
+        padding: const EdgeInsets.symmetric(
+          vertical: _dockInnerVerticalPadding,
+        ),
         decoration: BoxDecoration(
           color: darkBackground
-              ? Colors.black.withValues(alpha: 0.35)
-              : (isBigPicture ? Colors.white.withValues(alpha: 0.16) : Colors.white.withValues(alpha: 0.1)),
+              ? Colors.black.withValues(alpha: 0.11)
+              : (isBigPicture ? Colors.white.withValues(alpha: 0.10) : Colors.white.withValues(alpha: 0.06)),
           borderRadius: borderRadius,
         ),
         child: CategoryCleanRow(
@@ -660,7 +766,7 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
                   builder: (_, child) {
                     final dockBlur = _heroBackdropBaker.textures?.dockBlur;
                     return CachedBlurBackdrop(
-                      sigma: 5,
+                      sigma: _dockBlurSigma,
                       prebakedBlur: dockBlur,
                       child: child!,
                     );
@@ -1029,8 +1135,8 @@ class _HeroBackdropBaker extends ChangeNotifier {
     final dockCanvas = Canvas(dockRecorder);
     final dockPaint = Paint()
       ..imageFilter = ui.ImageFilter.blur(
-        sigmaX: 5.0 * scaleFactor,
-        sigmaY: 5.0 * scaleFactor,
+        sigmaX: _dockBlurSigma * scaleFactor,
+        sigmaY: _dockBlurSigma * scaleFactor,
         tileMode: TileMode.clamp,
       );
     dockCanvas.saveLayer(blurRect, dockPaint);

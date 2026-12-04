@@ -93,9 +93,19 @@ class AppsService extends ChangeNotifier
   }
 
   Future<void> _init() async {
-    await _refreshState(shouldNotifyListeners: false);
+    final newInputs = await _refreshState(shouldNotifyListeners: false);
     if (_database.wasCreated) {
       await _initDefaultCategories();
+    } else {
+      final appsCategory = _getAppsCategory();
+      if (appsCategory != null) {
+        for (final packageName in newInputs) {
+          final app = _applications[packageName];
+          if (app != null && !app.hidden) {
+            await addToCategory(app, appsCategory, shouldNotifyListeners: false);
+          }
+        }
+      }
     }
 
     _fLauncherChannel.addAppsChangedListener((event) async {
@@ -268,7 +278,11 @@ class AppsService extends ChangeNotifier
     });
   }
 
-  Future<void> _refreshState({bool shouldNotifyListeners = true}) async {
+  Future<void> reloadAfterLayoutRestore() async {
+    await _refreshState();
+  }
+
+  Future<Iterable<String>> _refreshState({bool shouldNotifyListeners = true}) async {
     Future<List<App>> appsFromDatabaseFuture = _database.getApplications();
     Future<List<AppCategory>> appsCategoriesFuture = _database.getAppsCategories();
     Future<List<Category>> categoriesFuture = _database.getCategories();
@@ -279,6 +293,10 @@ class AppsService extends ChangeNotifier
     Map<String, (Map, AppsCompanion)> appsFromSystemByPackageName = Map.fromEntries(appEntries);
 
     List<App> appsFromDatabase = await appsFromDatabaseFuture;
+    final knownPackages = appsFromDatabase.map((app) => app.packageName).toSet();
+    final newInputs = appsFromSystemByPackageName.keys.where(
+      (name) => name.startsWith('tvinput:') && !knownPackages.contains(name),
+    );
     final Iterable<App> appsRemovedFromSystem = appsFromDatabase
         .where((app) => !appsFromSystemByPackageName.containsKey(app.packageName));
 
@@ -348,6 +366,7 @@ class AppsService extends ChangeNotifier
     if (shouldNotifyListeners) {
       notifyListeners();
     }
+    return newInputs;
   }
 
   void sortCategory(Category category) {

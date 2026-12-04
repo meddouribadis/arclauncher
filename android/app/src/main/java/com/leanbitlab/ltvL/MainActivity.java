@@ -42,9 +42,17 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.util.Log;
 import android.util.Pair;
 import android.media.tv.TvContract;
+import android.media.tv.TvInputInfo;
+import android.media.tv.TvInputManager;
+import android.widget.Toast;
+import android.app.AlertDialog;
+import androidx.core.app.NotificationManagerCompat;
+import android.content.ComponentName;
 import android.database.Cursor;
+import android.database.ContentObserver;
 import android.Manifest;
 
 import androidx.annotation.NonNull;
@@ -123,6 +131,11 @@ public class MainActivity extends FlutterActivity {
     private final ExecutorService imageExecutor = Executors.newFixedThreadPool(2);
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
+    // Hardware TV inputs (HDMI, AV) are listed as pseudo-apps: packageName = prefix + TvInput id.
+    private static final String TV_INPUT_PREFIX = "tvinput:";
+    private static final String TV_INPUT_LOG_TAG = "ArcTvInput";
+    private static final String PASSTHROUGH_URI_PREFIX = "content://android.media.tv/passthrough/";
+
     private MethodChannel methodChannel;
 
     // Pending result of the ACTION_GET_CONTENT file-explorer pick; the Dart side
@@ -144,6 +157,8 @@ public class MainActivity extends FlutterActivity {
     // System clock changes (NTP sync after boot, manual set, timezone change)
     // must repaint the clock within a frame, not on the next minute tick.
     private BroadcastReceiver clockChangeReceiver;
+    private EventChannel watchNextChanges;
+    private WatchNextChangeHandler watchNextChangeHandler;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -202,6 +217,10 @@ public class MainActivity extends FlutterActivity {
                 case "launchActivityFromAction" -> result.success(launchActivityFromAction(call.arguments()));
                 case "launchApp" -> result.success(launchApp(call.arguments()));
                 case "openSettings" -> result.success(openSettings());
+                case "openNotificationOverlaySettings" -> {
+                    openNotificationOverlaySettings(Boolean.TRUE.equals(call.arguments()));
+                    result.success(null);
+                }
                 case "installApk" -> result.success(installApk(call.arguments()));
                 case "getPrimaryAbi" -> result.success(Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : null);
                 case "requestInstallUnknownAppsPermission" -> {
@@ -373,6 +392,67 @@ public class MainActivity extends FlutterActivity {
 
         new EventChannel(messenger, NETWORK_EVENT_CHANNEL).setStreamHandler(
                 new NetworkEventStreamHandler(this));
+        watchNextChangeHandler = new WatchNextChangeHandler();
+        watchNextChanges = new EventChannel(messenger, "me.efesser.flauncher/event_watch_next");
+        watchNextChanges.setStreamHandler(watchNextChangeHandler);
+    }
+
+    @Override
+    public void cleanUpFlutterEngine(@NonNull FlutterEngine flutterEngine) {
+        if (watchNextChanges != null) {
+            watchNextChangeHandler.onCancel(null);
+            watchNextChanges.setStreamHandler(null);
+            watchNextChanges = null;
+            watchNextChangeHandler = null;
+        }
+        super.cleanUpFlutterEngine(flutterEngine);
+    }
+
+    private final class WatchNextChangeHandler implements EventChannel.StreamHandler {
+        private final Handler handler = new Handler(Looper.getMainLooper());
+        private ContentObserver observer;
+        private Runnable pending;
+
+        @Override
+        public void onListen(Object arguments, EventChannel.EventSink events) {
+            onCancel(null);
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+
+            observer = new ContentObserver(handler) {
+                @Override
+                public void onChange(boolean selfChange, Uri uri) {
+                    if (observer != this) return;
+                    if (pending != null) handler.removeCallbacks(pending);
+                    pending = () -> {
+                        pending = null;
+                        events.success(null);
+                    };
+                    handler.postDelayed(pending, 500);
+                }
+            };
+            register(TvContract.PreviewPrograms.CONTENT_URI);
+            register(TvContract.WatchNextPrograms.CONTENT_URI);
+        }
+
+        private void register(Uri uri) {
+            try {
+                getContentResolver().registerContentObserver(uri, true, observer);
+            } catch (SecurityException error) {
+                android.util.Log.w("MainActivity", "TV provider observer unavailable", error);
+            }
+        }
+
+        @Override
+        public void onCancel(Object arguments) {
+            if (pending != null) {
+                handler.removeCallbacks(pending);
+                pending = null;
+            }
+            if (observer != null) {
+                getContentResolver().unregisterContentObserver(observer);
+                observer = null;
+            }
+        }
     }
 
     private List<Map<String, Serializable>> getApplications() {
@@ -458,7 +538,127 @@ public class MainActivity extends FlutterActivity {
             }
         }
 
+        applications.addAll(buildTvInputApps());
+
         return applications;
+    }
+
+    private TvInputManager tvInputManager() {
+        return (TvInputManager) getSystemService(Context.TV_INPUT_SERVICE);
+    }
+
+    private TvInputInfo findTvInput(String packageName) {
+        TvInputManager manager = tvInputManager();
+        if (manager == null || packageName == null || !packageName.startsWith(TV_INPUT_PREFIX)) {
+            return null;
+        }
+        String inputId = packageName.substring(TV_INPUT_PREFIX.length());
+        for (TvInputInfo info : manager.getTvInputList()) {
+            if (info.getId().equals(inputId) && info.getParentId() == null) {
+                return info;
+            }
+        }
+        return null;
+    }
+
+    // Passthrough inputs (HDMI, AV) that have a handler for their VIEW intent; no handler means no tile.
+    // Child inputs (parentId set) never get a tile; findTvInput hides them too, so stale records are purged.
+    private List<Map<String, Serializable>> buildTvInputApps() {
+        List<Map<String, Serializable>> inputs = new ArrayList<>();
+        TvInputManager manager = tvInputManager();
+        if (manager == null) {
+            return inputs;
+        }
+
+        for (TvInputInfo info : manager.getTvInputList()) {
+            if (!info.isPassthroughInput() || info.isHidden(this)) {
+                continue;
+            }
+            // HDMI-CEC devices are children of the port, which already has a tile.
+            if (info.getParentId() != null) {
+                Log.i(TV_INPUT_LOG_TAG, "drop " + info.getId() + ": child of " + info.getParentId());
+                continue;
+            }
+            Uri uri = TvContract.buildChannelUriForPassthroughInput(info.getId());
+            if (buildTvInputIntent(uri, info.getId()) == null) {
+                continue;
+            }
+
+            CharSequence label = info.loadCustomLabel(this);
+            if (label == null || label.length() == 0) {
+                label = info.loadLabel(this);
+            }
+
+            Map<String, Serializable> appMap = new HashMap<>();
+            appMap.put("name", label == null ? info.getId() : label.toString());
+            appMap.put("packageName", TV_INPUT_PREFIX + info.getId());
+            appMap.put("version", "");
+            appMap.put("sideloaded", false);
+            appMap.put("action", uri.toString());
+            inputs.add(appMap);
+        }
+        return inputs;
+    }
+
+    // A passthrough URI must go to the passthrough handler. The same-package *.TvPlaybackActivity (handler of
+    // channel URIs) only looks the URI up among its broadcast channels, finds nothing and plays the last
+    // channel instead. The explicit component keeps other
+    // handlers of the same URI (file managers) out. The VIEW intent carries an explicit type: PackageManager
+    // takes it from the TvProvider, which is invisible to us on Android 11 without a <queries> provider
+    // entry, and an untyped content URI then matches nothing. Every reason to drop an input is logged.
+    private Intent buildTvInputIntent(Uri passthroughUri, String inputId) {
+        PackageManager packageManager = getPackageManager();
+        Intent intent = new Intent(Intent.ACTION_VIEW);
+        intent.setDataAndType(passthroughUri, TvContract.Channels.CONTENT_ITEM_TYPE);
+        List<ResolveInfo> handlers = packageManager.queryIntentActivities(intent, 0);
+        if (handlers.isEmpty()) {
+            Log.i(TV_INPUT_LOG_TAG, "drop " + inputId + ": no handler for " + passthroughUri);
+            return null;
+        }
+
+        // The TV app is the handler whose package also handles channel URIs.
+        Intent channelIntent = new Intent(Intent.ACTION_VIEW);
+        channelIntent.setDataAndType(TvContract.buildChannelUri(0), TvContract.Channels.CONTENT_ITEM_TYPE);
+        List<ResolveInfo> channelHandlers = packageManager.queryIntentActivities(channelIntent, 0);
+        for (ResolveInfo handler : handlers) {
+            for (ResolveInfo channelHandler : channelHandlers) {
+                if (handler.activityInfo.packageName.equals(channelHandler.activityInfo.packageName)) {
+                    ActivityInfo target = handler.activityInfo;
+                    intent.setComponent(new ComponentName(target.packageName, target.name));
+                    Log.i(TV_INPUT_LOG_TAG, "keep " + inputId + ": " + target.name);
+                    return intent;
+                }
+            }
+        }
+        Log.i(TV_INPUT_LOG_TAG, "keep " + inputId + ": implicit VIEW, no handler shares a package with channel handlers ("
+                + handlers.size() + " handlers, " + channelHandlers.size() + " channel handlers)");
+        return intent;
+    }
+
+    // Without a signal the vendor's input player crashes (NPE in onVideoUnavailable), so an input that is
+    // not INPUT_STATE_CONNECTED is not launched: the user gets a toast instead of a FATAL in the TV app.
+    private boolean launchTvInput(String passthroughUri, String inputId) {
+        TvInputManager manager = tvInputManager();
+        if (manager == null) {
+            return false;
+        }
+        int state = manager.getInputState(inputId);
+        Intent intent = buildTvInputIntent(Uri.parse(passthroughUri), inputId);
+        if (intent == null) {
+            return false;
+        }
+        if (state != TvInputManager.INPUT_STATE_CONNECTED) {
+            Log.i(TV_INPUT_LOG_TAG, "skip " + inputId + ": state " + state + " (not connected)");
+            TvInputInfo info = findTvInput(TV_INPUT_PREFIX + inputId);
+            CharSequence label = info == null ? null : info.loadCustomLabel(this);
+            if (label == null || label.length() == 0) {
+                label = info == null ? inputId : info.loadLabel(this);
+            }
+            Toast.makeText(this, getString(R.string.tv_input_no_signal, label), Toast.LENGTH_LONG).show();
+            return true;
+        }
+        Log.i(TV_INPUT_LOG_TAG, "launch " + inputId + ": state connected, " + intent.getComponent());
+        return tryStartActivity(intent);
     }
 
     public Map<String, Serializable> getApplication(String packageName) {
@@ -481,7 +681,41 @@ public class MainActivity extends FlutterActivity {
         return map;
     }
 
+    // tvinput tiles get our own glyph by input type instead of the vendor input-service icon.
+    private int tvInputIconRes(TvInputInfo input) {
+        if (input == null) {
+            return R.drawable.ic_tvinput_fallback;
+        }
+        switch (input.getType()) {
+            case TvInputInfo.TYPE_HDMI:
+                return R.drawable.ic_tvinput_hdmi;
+            case TvInputInfo.TYPE_TUNER:
+                return R.drawable.ic_tvinput_antenna;
+            case TvInputInfo.TYPE_COMPOSITE:
+                return R.drawable.ic_tvinput_av;
+            case TvInputInfo.TYPE_COMPONENT:
+                return R.drawable.ic_tvinput_component;
+            case 11: // TvInputInfo.TYPE_DISPLAYPORT (constant exists since API 33)
+                return R.drawable.ic_tvinput_displayport;
+            default:
+                return R.drawable.ic_tvinput_fallback;
+        }
+    }
+
+    // Icon overrides by package name: data, not logic — one line per package.
+    private static final Map<String, Integer> ICON_PACKAGE_OVERRIDES = Map.of(
+            "mediatek.factorymenu.ui", R.drawable.ic_factory_menu);
+
+    private byte[] bundledIconBytes(int resId) {
+        Drawable drawable = getDrawable(resId);
+        return drawable == null ? new byte[0] : drawableToByteArray(drawable);
+    }
+
     private byte[] getApplicationBanner(String packageName) {
+        if (packageName.startsWith(TV_INPUT_PREFIX)) {
+            // No banner for tvinput tiles: AppCard falls back to the glyph icon.
+            return new byte[0];
+        }
         byte[] imageBytes = new byte[0];
 
         PackageManager packageManager = getPackageManager();
@@ -505,6 +739,13 @@ public class MainActivity extends FlutterActivity {
     }
 
     private byte[] getApplicationIcon(String packageName) {
+        if (packageName.startsWith(TV_INPUT_PREFIX)) {
+            return bundledIconBytes(tvInputIconRes(findTvInput(packageName)));
+        }
+        Integer overrideRes = ICON_PACKAGE_OVERRIDES.get(packageName);
+        if (overrideRes != null) {
+            return bundledIconBytes(overrideRes);
+        }
         byte[] imageBytes = new byte[0];
 
         PackageManager packageManager = getPackageManager();
@@ -522,6 +763,10 @@ public class MainActivity extends FlutterActivity {
     }
 
     private boolean applicationExists(String packageName) {
+        if (packageName.startsWith(TV_INPUT_PREFIX)) {
+            return findTvInput(packageName) != null;
+        }
+
         int flags;
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -581,6 +826,9 @@ public class MainActivity extends FlutterActivity {
     }
 
     private boolean launchActivityFromAction(String action) {
+        if (action.startsWith(PASSTHROUGH_URI_PREFIX)) {
+            return launchTvInput(action, Uri.parse(action).getLastPathSegment());
+        }
         return tryStartActivity(new Intent(action));
     }
 
@@ -630,6 +878,47 @@ public class MainActivity extends FlutterActivity {
                     .setData(Uri.parse("package:" + getPackageName()));
             tryStartActivity(intent);
         }
+    }
+
+    private void openNotificationOverlaySettings(boolean russian) {
+        boolean enabled = NotificationOverlayService.isEnabled(this);
+        String toggle = enabled
+                ? (russian ? "Выключить показ" : "Turn off banners")
+                : (russian ? "Включить показ" : "Turn on banners");
+        String[] actions = {
+                russian ? "Доступ к уведомлениям" : "Notification access",
+                russian ? "Показ поверх приложений" : "Display over apps",
+                toggle
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(russian ? "Уведомления поверх приложений" : "Notification banners")
+                .setItems(actions, (dialog, index) -> {
+                    if (index == 2) {
+                        if (enabled || (Settings.canDrawOverlays(this)
+                                && NotificationManagerCompat.getEnabledListenerPackages(this)
+                                        .contains(getPackageName()))) {
+                            NotificationOverlayService.setEnabled(this, !enabled);
+                        } else {
+                            Toast.makeText(this, russian ? "Сначала выдайте оба разрешения"
+                                    : "Grant both permissions first", Toast.LENGTH_SHORT).show();
+                        }
+                        return;
+                    }
+                    Intent intent = index == 0
+                            ? new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                            : new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:" + getPackageName()));
+                    boolean opened = tryStartActivity(intent);
+                    if (!opened && index == 1) {
+                        opened = tryStartActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
+                    }
+                    if (!opened) {
+                        Toast.makeText(this, russian ? "Экран разрешения недоступен"
+                                : "Permission screen unavailable", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private boolean openAppInfo(String packageName) {
@@ -1117,13 +1406,18 @@ public class MainActivity extends FlutterActivity {
     }
 
     private List<Map<String, Object>> getWatchNextItems(int limit) {
-        List<Map<String, Object>> items = new ArrayList<>();
-
         if (!checkWatchNextPermission()) {
             android.util.Log.w("MainActivity", "READ_TV_LISTINGS permission not granted");
-            return items;
+            return new ArrayList<>();
         }
 
+        List<Map<String, Object>> programs = queryHomePrograms(limit, true);
+        programs.addAll(queryHomePrograms(limit, false));
+        return programs;
+    }
+
+    private List<Map<String, Object>> queryHomePrograms(int limit, boolean preview) {
+        List<Map<String, Object>> items = new ArrayList<>();
         try {
             String[] projection = {
                 TvContract.WatchNextPrograms._ID,
@@ -1137,15 +1431,20 @@ public class MainActivity extends FlutterActivity {
                 TvContract.WatchNextPrograms.COLUMN_PACKAGE_NAME,
                 TvContract.WatchNextPrograms.COLUMN_INTERNAL_PROVIDER_ID,
                 TvContract.WatchNextPrograms.COLUMN_DURATION_MILLIS,
-                TvContract.WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS,
+                TvContract.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS,
+                preview ? TvContract.PreviewPrograms.COLUMN_WEIGHT
+                        : TvContract.WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS,
                 TvContract.WatchNextPrograms.COLUMN_INTENT_URI,
-                TvContract.WatchNextPrograms.COLUMN_WATCH_NEXT_TYPE
+                preview ? TvContract.PreviewPrograms.COLUMN_CHANNEL_ID
+                        : TvContract.WatchNextPrograms.COLUMN_WATCH_NEXT_TYPE
             };
 
-            String sortOrder = TvContract.WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS + " DESC";
+            String sortOrder = preview
+                    ? TvContract.PreviewPrograms.COLUMN_WEIGHT + " DESC, " + TvContract.PreviewPrograms._ID + " DESC"
+                    : TvContract.WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS + " DESC";
 
             try (Cursor cursor = getContentResolver().query(
-                    TvContract.WatchNextPrograms.CONTENT_URI,
+                    preview ? TvContract.PreviewPrograms.CONTENT_URI : TvContract.WatchNextPrograms.CONTENT_URI,
                     projection,
                     null,
                     null,
@@ -1170,6 +1469,7 @@ public class MainActivity extends FlutterActivity {
                             int pkgIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_PACKAGE_NAME);
                             int contentIdIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_INTERNAL_PROVIDER_ID);
                             int durationIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_DURATION_MILLIS);
+                            int positionIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS);
                             int lastEngIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS);
                             int intentUriIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_INTENT_URI);
                             int watchTypeIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_WATCH_NEXT_TYPE);
@@ -1183,11 +1483,16 @@ public class MainActivity extends FlutterActivity {
 
                             String posterUri = (posterIndex >= 0 && !cursor.isNull(posterIndex))
                                 ? cursor.getString(posterIndex) : null;
-                            if ((posterUri == null || posterUri.trim().isEmpty()) && thumbIndex >= 0 && !cursor.isNull(thumbIndex)) {
-                                posterUri = cursor.getString(thumbIndex);
-                            }
+                            String thumbnailUri = (thumbIndex >= 0 && !cursor.isNull(thumbIndex))
+                                ? cursor.getString(thumbIndex) : null;
 
-                            item.put("id", idIndex >= 0 ? cursor.getLong(idIndex) : 0);
+                            String intentUri = (intentUriIndex >= 0 && !cursor.isNull(intentUriIndex))
+                                ? cursor.getString(intentUriIndex) : null;
+                            if (preview && (intentUri == null || intentUri.trim().isEmpty())) continue;
+
+                            long id = cursor.getLong(idIndex);
+                            // Provider tables allocate IDs independently; keep their keys distinct.
+                            item.put("id", preview ? -id : id);
                             item.put("title", title);
                             item.put("description", (descIndex >= 0 && !cursor.isNull(descIndex))
                                 ? cursor.getString(descIndex) : null);
@@ -1198,18 +1503,22 @@ public class MainActivity extends FlutterActivity {
                             item.put("episodeNumber", (episodeNumberIndex >= 0 && !cursor.isNull(episodeNumberIndex))
                                 ? cursor.getString(episodeNumberIndex) : null);
                             item.put("posterUri", posterUri);
+                            item.put("thumbnailUri", thumbnailUri);
                             item.put("packageName", (pkgIndex >= 0 && !cursor.isNull(pkgIndex))
                                 ? cursor.getString(pkgIndex) : null);
                             item.put("contentId", (contentIdIndex >= 0 && !cursor.isNull(contentIdIndex))
                                 ? cursor.getString(contentIdIndex) : null);
-                            item.put("duration", (durationIndex >= 0 && !cursor.isNull(durationIndex))
-                                ? cursor.getInt(durationIndex) : null);
+                            Long duration = durationIndex >= 0 && !cursor.isNull(durationIndex)
+                                    ? cursor.getLong(durationIndex) : null;
+                            long position = positionIndex >= 0 && !cursor.isNull(positionIndex)
+                                    ? cursor.getLong(positionIndex) : 0;
+                            item.put("duration", duration);
 
-                            item.put("intentUri", (intentUriIndex >= 0 && !cursor.isNull(intentUriIndex))
-                                ? cursor.getString(intentUriIndex) : null);
+                            item.put("intentUri", intentUri);
 
                             item.put("watchNextType", (watchTypeIndex >= 0 && !cursor.isNull(watchTypeIndex))
-                                ? cursor.getInt(watchTypeIndex) : 0);
+                                ? cursor.getInt(watchTypeIndex)
+                                : TvContract.WatchNextPrograms.WATCH_NEXT_TYPE_NEW);
 
                             item.put("aspectRatio", (aspectRatioIndex >= 0 && !cursor.isNull(aspectRatioIndex))
                                 ? cursor.getString(aspectRatioIndex) : null);
@@ -1218,7 +1527,10 @@ public class MainActivity extends FlutterActivity {
                                 item.put("lastEngagementDate", cursor.getLong(lastEngIndex));
                             }
 
-                            item.put("progressPercent", 0);
+                            if (duration != null && position > 0 && position < duration) {
+                                item.put("progressPercent",
+                                        Math.max(1, Math.min(99, (int) (position * 100.0 / duration))));
+                            }
 
                             items.add(item);
                             count++;
@@ -1234,8 +1546,8 @@ public class MainActivity extends FlutterActivity {
             android.util.Log.e("MainActivity", "Error querying Watch Next", e);
         }
 
-        android.util.Log.d("MainActivity", "getWatchNextItems: total retrieved = " + items.size() + ", limit = " + limit);
-        return items.subList(0, Math.min(items.size(), limit));
+        android.util.Log.d("MainActivity", (preview ? "PreviewPrograms" : "WatchNextPrograms") + ": count=" + items.size());
+        return items;
     }
 
     private boolean launchWatchNextItem(String packageName, String contentId, String action) {

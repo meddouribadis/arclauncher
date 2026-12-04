@@ -51,12 +51,19 @@
             <action android:name="android.intent.action.GET_CONTENT" />
         </intent>
         <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:host="android.media.tv" android:mimeType="*/*" />
+        </intent>
+        <intent>
             <action android:name="android.intent.action.OPEN_DOCUMENT" />
         </intent>
+        <provider android:authorities="android.media.tv" />
         <intent>
             <action android:name="tv.projectivy.plugin.WALLPAPER_PROVIDER" />
         </intent>
     </queries>
+
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <application
         android:allowBackup="true"
@@ -125,5 +132,14 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/provider_paths" />
         </provider>
+        <service
+            android:name=".NotificationOverlayService"
+            android:exported="true"
+            android:label="Arc Launcher"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>
