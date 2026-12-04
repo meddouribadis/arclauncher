@@ -108,6 +108,56 @@ void main() {
     expect(findAppCard("me.efesser.flauncher.1"), findsOneWidget);
   });
 
+  // The dock is empty and the first category is a regular one, named in the
+  // user's language. It stands in for the dock: it is shown in full, and only
+  // the title of the next category is revealed at the fold.
+  for (final showAppNames in [false, true]) {
+    testWidgets("Home page previews the next category after a leading category (app names: $showAppNames)", (tester) async {
+      const favorite = "me.efesser.favorite";
+      const application = "me.efesser.application";
+      final appsService = mkAppService();
+      when(appsService.categoriesWithApps).thenReturn([
+        CategoryWithApps(
+          fakeCategory(name: "Favoritos", order: 0, columnsCount: 5),
+          [fakeApp(packageName: favorite, name: "Favorite", version: "1")],
+        ),
+        CategoryWithApps(
+          fakeCategory(name: "Aplicaciones", order: 1, type: CategoryType.row),
+          [fakeApp(packageName: application, name: "App", version: "1")],
+        ),
+      ]);
+      when(appsService.getApplication(any)).thenReturn(null);
+      final settings = mkSettingsService();
+      when(settings.showWatchNextSection).thenReturn(true);
+      when(settings.showAppNamesBelowIcons).thenReturn(showAppNames);
+      when(settings.appHighlightAnimationEnabled).thenReturn(false);
+      final watchNext = TestWatchNextService()
+        ..testItems = [WatchNextItem(id: 1, title: 'Continue watching')];
+      await _pumpWidgetWithProviders(
+        tester,
+        mkWallpaperService(),
+        appsService,
+        settings,
+        watchNext,
+      );
+      await tester.pumpAndSettle();
+
+      final viewport = tester.getRect(find.byType(CustomScrollView));
+      final title = tester.getRect(find.text("Aplicaciones"));
+      expect((viewport.bottom - title.top) / title.height, closeTo(0.6, 0.05));
+      expect(findAppCard(favorite).hitTestable(), findsOneWidget);
+      expect(findAppCard(application).hitTestable(), findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(isAppCardFocused(tester, favorite), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(isAppCardFocused(tester, application), isTrue);
+      expect(findAppCard(application).hitTestable(), findsOneWidget);
+    });
+  }
+
   testWidgets("Home page shows category empty-state", (tester) async {
     final appsService = mkAppService();
     when(appsService.categoriesWithApps).thenReturn([]);

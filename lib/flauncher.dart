@@ -58,6 +58,8 @@ const _kDockOuterPadding = EdgeInsets.only(
 const double _dockBlurSigma = 2;
 const double _dockInnerVerticalPadding = 5;
 const double _categoryTitleVerticalPadding = 8;
+const double _categoryBottomPadding = 8;
+const double _categoryGridRowSpacing = 12;
 const double _homeCategoryTitleVisibleFraction = 0.6;
 
 class FLauncher extends StatefulWidget {
@@ -321,21 +323,38 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
     var reservedHeight = reserveWatchNextSpace
         ? (watchNextBigPicture ? 385.0 : 410.0)
         : 150.0;
-    if (favoriteApps.isNotEmpty &&
-        (!reserveWatchNextSpace || (hasWatchNextCards && !watchNextBigPicture))) {
-      final dockHeight =
-          appCardRowExtentFromContentWidth(
-            max(0.0, media.size.width - _kDockOuterPadding.horizontal),
-          ) +
-          (showAppNames ? kAppNameLabelHeight : 0) +
-          _kDockOuterPadding.vertical +
-          2 * _dockInnerVerticalPadding;
-      reservedHeight = dockHeight +
-          (reserveWatchNextSpace ? kWatchNextCleanSectionHeight : 0);
+    final compactWatchNext =
+        reserveWatchNextSpace && hasWatchNextCards && !watchNextBigPicture;
+    // Without the dock, the first category stands in for it above the fold:
+    // it is counted in full, and only the title of the next one is revealed.
+    Category? leadingCategory;
+    if (favoriteApps.isEmpty && compactWatchNext) {
+      final categories = otherSections
+          .whereType<Category>()
+          .where((section) => section.applications.isNotEmpty);
+      final firstCategory = categories.firstOrNull;
+      if (firstCategory != null && categories.skip(1).isNotEmpty) {
+        leadingCategory = firstCategory;
+      }
+    }
+    if ((favoriteApps.isNotEmpty || leadingCategory != null) &&
+        (!reserveWatchNextSpace || compactWatchNext)) {
+      reservedHeight = reserveWatchNextSpace ? kWatchNextCleanSectionHeight : 0;
+      if (favoriteApps.isNotEmpty) {
+        final dockHeight =
+            appCardRowExtentFromContentWidth(
+              max(0.0, media.size.width - _kDockOuterPadding.horizontal),
+            ) +
+            (showAppNames ? kAppNameLabelHeight : 0) +
+            _kDockOuterPadding.vertical +
+            2 * _dockInnerVerticalPadding;
+        reservedHeight += dockHeight;
+      }
       for (final section in otherSections) {
         if (section is LauncherSpacer) {
           reservedHeight += section.height.toDouble();
         } else if (section is Category && section.applications.isNotEmpty) {
+          final isLeading = identical(section, leadingCategory);
           if (showCategoryTitles) {
             final title = TextPainter(
               text: TextSpan(
@@ -346,9 +365,19 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
               textScaler: media.textScaler,
               maxLines: 1,
             )..layout();
-            reservedHeight += _categoryTitleVerticalPadding +
-                title.height * _homeCategoryTitleVisibleFraction;
+            reservedHeight += isLeading
+                ? 2 * _categoryTitleVerticalPadding + title.height
+                : _categoryTitleVerticalPadding +
+                      title.height * _homeCategoryTitleVisibleFraction;
             title.dispose();
+          }
+          if (isLeading) {
+            reservedHeight += _categoryContentHeight(
+              section,
+              media.size.width,
+              showAppNames: showAppNames,
+            );
+            continue;
           }
           break;
         }
@@ -407,6 +436,27 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
       return 64;
     }
     return MediaQuery.of(context).size.height - MediaQuery.of(context).padding.top - kToolbarHeight;
+  }
+
+  /// Height of a category as the page builds it: its rows, the names under
+  /// the icons and the space below the last row.
+  double _categoryContentHeight(
+    Category category,
+    double viewportWidth, {
+    required bool showAppNames,
+  }) {
+    final labelHeight = showAppNames ? kAppNameLabelHeight : 0.0;
+    if (category.type == CategoryType.row) {
+      return category.rowHeight + labelHeight + _categoryBottomPadding;
+    }
+    final rowCount = (category.applications.length / category.columnsCount).ceil();
+    final rowHeight = appCardRowExtentFromContentWidth(
+      max(0.0, viewportWidth - 2 * kLauncherSectionHorizontalPadding),
+      columnCount: category.columnsCount,
+    );
+    return rowCount * (rowHeight + labelHeight) +
+        (rowCount - 1) * _categoryGridRowSpacing +
+        _categoryBottomPadding;
   }
 
   List<Widget> _buildSectionSlivers(
@@ -473,7 +523,7 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
                 padding: const EdgeInsets.only(
                   left: kLauncherSectionHorizontalPadding,
                   right: kLauncherSectionHorizontalPadding,
-                  bottom: 8,
+                  bottom: _categoryBottomPadding,
                 ),
                 child: CategoryRow(
                   key: sectionKey,
@@ -497,14 +547,14 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
               padding: const EdgeInsets.only(
                 left: kLauncherSectionHorizontalPadding,
                 right: kLauncherSectionHorizontalPadding,
-                bottom: 8,
+                bottom: _categoryBottomPadding,
               ),
               sliver: SliverGrid(
                 key: sectionKey,
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: category.columnsCount,
                   childAspectRatio: gridAspectRatio,
-                  mainAxisSpacing: 12,
+                  mainAxisSpacing: _categoryGridRowSpacing,
                   crossAxisSpacing: 0,
                 ),
                 delegate: SliverChildBuilderDelegate(
