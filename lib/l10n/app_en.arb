@@ -374,5 +374,7 @@
           "type": "String"
         }
       }
-    }
+    },
+    "calendar": "Calendar",
+    "close": "Close"
 }

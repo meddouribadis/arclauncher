@@ -834,4 +834,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get brightnessSlotNight => '10 PM - 6 AM';
+
+  @override
+  String get calendar => 'Takvim';
+
+  @override
+  String get close => 'Kapat';
 }

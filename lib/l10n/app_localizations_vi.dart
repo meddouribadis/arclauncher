@@ -838,4 +838,10 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get brightnessSlotNight => '22:00–6:00';
+
+  @override
+  String get calendar => 'Lịch';
+
+  @override
+  String get close => 'Đóng';
 }
