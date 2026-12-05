@@ -584,12 +584,27 @@ public class MainActivity extends FlutterActivity {
         return tryStartActivity(new Intent(action));
     }
 
+    // On Xiaomi (MediaTek) firmware the Live TV app resumes the last watched
+    // input on a plain launch, so the tile can open HDMI instead of the tuner.
+    // The boolean extra below is the firmware's own "switch to tuner" key:
+    // com.mitv.livetv.tv.MainActivity in com.mediatek.wwtv.tvcenter reads it as
+    // INTENT_GOTO_TV and calls tuneToDefaultChannel (proven on a MiTV-MOOQ1
+    // device: tuner HW0, channel 152). The manufacturer+model guard (see
+    // MitvLiveTv) keeps other Xiaomi models and MediaTek firmware of other
+    // vendors untouched.
+    private static final String MITV_LIVETV_WATCH_TV_EXTRA = "mitv.action.watch.tv";
+
     private boolean launchApp(String packageName) {
         PackageManager packageManager = getPackageManager();
         Intent intent = packageManager.getLeanbackLaunchIntentForPackage(packageName);
 
         if (intent == null) {
             intent = packageManager.getLaunchIntentForPackage(packageName);
+        }
+
+        if (intent != null
+                && MitvLiveTv.shouldRequestTuner(packageName, Build.MANUFACTURER, Build.MODEL)) {
+            intent.putExtra(MITV_LIVETV_WATCH_TV_EXTRA, true);
         }
 
         return tryStartActivity(intent);
