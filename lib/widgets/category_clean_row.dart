@@ -59,7 +59,10 @@ class CategoryCleanRow extends StatelessWidget
           return SizedBox(
             height: rowHeight,
             child: Row(
-              children: List.generate(Category.ColumnsCount, (index) {
+              // Slots follow the category's own column count setting; the static
+              // default of 6 ignored it, so apps beyond six in the Favorites dock
+              // were invisible and seven tiles never fit.
+              children: List.generate(category.columnsCount, (index) {
                 if (index < applications.length) {
                   return Expanded(
                     child: Padding(
