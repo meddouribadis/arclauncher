@@ -24,6 +24,16 @@ public class MitvLiveTvTest {
     }
 
     @Test
+    public void mooq10ModelDoesNotRequestTuner() {
+        assertFalse(MitvLiveTv.shouldRequestTuner(TVCENTER, "Xiaomi", "MiTV-MOOQ10"));
+    }
+
+    @Test
+    public void manufacturerPostfixDoesNotRequestTuner() {
+        assertFalse(MitvLiveTv.shouldRequestTuner(TVCENTER, "XiaomiE", "MiTV-MOOQ1"));
+    }
+
+    @Test
     public void mediatekManufacturerDoesNotRequestTuner() {
         assertFalse(MitvLiveTv.shouldRequestTuner(TVCENTER, "MediaTek", "MiTV-MOOQ1"));
     }
@@ -54,7 +64,7 @@ public class MitvLiveTvTest {
     }
 
     @Test
-    public void packageMatchIsExactWhileManufacturerAndModelIgnoreCase() {
+    public void packageMatchIsExactWhileManufacturerAndModelMatchIgnoreCase() {
         assertFalse(MitvLiveTv.shouldRequestTuner(TVCENTER.toUpperCase(), "XIAOMI", "mitv-mooq1"));
         assertTrue(MitvLiveTv.shouldRequestTuner(TVCENTER, "XIAOMI", "mitv-mooq1"));
     }
