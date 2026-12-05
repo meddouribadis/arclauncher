@@ -54,7 +54,8 @@ public class MitvLiveTvTest {
     }
 
     @Test
-    public void matchIsCaseInsensitive() {
-        assertTrue(MitvLiveTv.shouldRequestTuner(TVCENTER.toUpperCase(), "XIAOMI", "mitv-mooq1"));
+    public void packageMatchIsExactWhileManufacturerAndModelIgnoreCase() {
+        assertFalse(MitvLiveTv.shouldRequestTuner(TVCENTER.toUpperCase(), "XIAOMI", "mitv-mooq1"));
+        assertTrue(MitvLiveTv.shouldRequestTuner(TVCENTER, "XIAOMI", "mitv-mooq1"));
     }
 }
