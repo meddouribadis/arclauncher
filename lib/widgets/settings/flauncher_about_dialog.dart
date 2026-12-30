@@ -34,7 +34,7 @@ class LTvLauncherAboutDialog extends StatelessWidget {
 
     return AboutDialog(
       applicationName: "Arc Launcher",
-      applicationVersion: "v${packageInfo.version} (${packageInfo.buildNumber})",
+      applicationVersion: "1.3.0 (Pana Patch)",
       applicationIcon: ClipRRect(
         borderRadius: BorderRadius.circular(12),
         child: Image.asset("assets/icon.png", height: 72),
