@@ -135,15 +135,70 @@ public class MainActivity extends FlutterActivity {
     protected void onNewIntent(@NonNull Intent intent) {
         super.onNewIntent(intent);
         if (Intent.ACTION_MAIN.equals(intent.getAction())
-                && intent.hasCategory(Intent.CATEGORY_HOME)
-                && methodChannel != null) {
-            methodChannel.invokeMethod("homePressed", null);
+                && intent.hasCategory(Intent.CATEGORY_HOME)) {
+            setIntent(intent);
+            if (methodChannel != null) {
+                methodChannel.invokeMethod("homePressed", null);
+            }
+        }
+    }
+
+    // After waking from deep sleep the Flutter surface can remain black until a
+    // frame is scheduled. Request one when focus returns (issue #36).
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            scheduleFlutterFrame();
+        }
+    }
+
+    @Override
+    public void onPostResume() {
+        super.onPostResume();
+        // Also nudge after resume: on some TV devices the surface is recreated
+        // but no frame is scheduled, leaving a black screen after deep sleep.
+        scheduleFlutterFrame();
+    }
+
+    private void scheduleFlutterFrame() {
+        try {
+            final android.view.View decor = getWindow().getDecorView();
+            decor.post(() -> {
+                try {
+                    decor.requestLayout();
+                    decor.invalidate();
+                } catch (Exception ignored) {
+                    // Best-effort; never crash the launcher on wake.
+                }
+            });
+        } catch (Exception ignored) {
+            // Best-effort; never crash the launcher on wake.
+        }
+    }
+
+    private void bringLauncherToFront() {
+        Intent homeIntent = new Intent(this, MainActivity.class);
+        homeIntent.setAction(Intent.ACTION_MAIN);
+        homeIntent.addCategory(Intent.CATEGORY_HOME);
+        homeIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        try {
+            startActivity(homeIntent);
+        } catch (Exception ignored) {
+            // Best-effort wake recovery; avoid crashing the launcher.
         }
     }
 
     // System clock changes (NTP sync after boot, manual set, timezone change)
     // must repaint the clock within a frame, not on the next minute tick.
     private BroadcastReceiver clockChangeReceiver;
+
+    // After deep sleep the system can wake to a black/frozen screen when a
+    // third-party launcher is the default HOME (issue #36). Track screen-off
+    // duration so we only re-assert HOME after a long sleep, not on brief
+    // screen toggles while another app is in the foreground.
+    private BroadcastReceiver screenWakeReceiver;
+    private long screenOffTimeMs = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -160,12 +215,37 @@ public class MainActivity extends FlutterActivity {
         clockFilter.addAction(Intent.ACTION_TIME_CHANGED);
         clockFilter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
         registerReceiver(clockChangeReceiver, clockFilter);
+
+        screenWakeReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                String action = intent.getAction();
+                if (Intent.ACTION_SCREEN_OFF.equals(action)) {
+                    screenOffTimeMs = System.currentTimeMillis();
+                } else if (Intent.ACTION_SCREEN_ON.equals(action)) {
+                    long offDuration = System.currentTimeMillis() - screenOffTimeMs;
+                    // Only act after a long sleep to avoid hijacking the
+                    // foreground app on brief screen-off/on cycles (issue #36).
+                    if (screenOffTimeMs > 0 && offDuration >= 5 * 60 * 1000L && isDefaultLauncher()) {
+                        bringLauncherToFront();
+                    }
+                }
+            }
+        };
+        IntentFilter screenFilter = new IntentFilter();
+        screenFilter.addAction(Intent.ACTION_SCREEN_OFF);
+        screenFilter.addAction(Intent.ACTION_SCREEN_ON);
+        registerReceiver(screenWakeReceiver, screenFilter);
     }
 
     @Override
     protected void onDestroy() {
         imageExecutor.shutdown();
         unregisterReceiver(clockChangeReceiver);
+        if (screenWakeReceiver != null) {
+            unregisterReceiver(screenWakeReceiver);
+            screenWakeReceiver = null;
+        }
         super.onDestroy();
     }
 

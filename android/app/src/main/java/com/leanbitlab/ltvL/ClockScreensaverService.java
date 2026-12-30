@@ -35,6 +35,7 @@ public class ClockScreensaverService extends DreamService {
     private Random random;
     private int screenWidth;
     private int screenHeight;
+    private android.content.BroadcastReceiver screenWakeReceiver;
 
     private List<TextView> timeCharViews = new ArrayList<>();
     private List<TextView> dateCharViews = new ArrayList<>();
@@ -96,6 +97,27 @@ public class ClockScreensaverService extends DreamService {
         // Start handlers with initial delay
         handler.postDelayed(moveClockRunnable, 30000);
         handler.post(updateTimeRunnable);
+
+        // Deep sleep wake can leave a dream stuck on a black/frozen screen
+        // (issue #36). Exit the dream as soon as the screen turns back on so
+        // the launcher can be shown.
+        screenWakeReceiver = new android.content.BroadcastReceiver() {
+            @Override
+            public void onReceive(android.content.Context context, android.content.Intent intent) {
+                if (android.content.Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
+                    try {
+                        wakeUp();
+                    } catch (Exception ignored) {
+                        try {
+                            finish();
+                        } catch (Exception ignoredFinish) {
+                            // Best-effort.
+                        }
+                    }
+                }
+            }
+        };
+        registerReceiver(screenWakeReceiver, new android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_ON));
     }
 
     private void createCharacterViews() {
@@ -447,6 +469,14 @@ public class ClockScreensaverService extends DreamService {
             handler.removeCallbacks(updateTimeRunnable);
             handler.removeCallbacks(moveClockRunnable);
             handler.removeCallbacksAndMessages(null);
+        }
+        if (screenWakeReceiver != null) {
+            try {
+                unregisterReceiver(screenWakeReceiver);
+            } catch (Exception ignored) {
+                // Receiver may already be unregistered.
+            }
+            screenWakeReceiver = null;
         }
     }
 }
